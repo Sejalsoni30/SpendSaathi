@@ -1,3 +1,4 @@
+import { resolveApiBase as resolveBaseUrl } from "./apiBase";
 import {
   buildPlanCsvString,
   offlineApprovePlan,
@@ -22,8 +23,13 @@ import type {
   YouTubeTermsReport,
 } from "./types";
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "") || "http://localhost:8000";
+export function resolveApiBase(): string | null {
+  return resolveBaseUrl(
+    process.env.NEXT_PUBLIC_API_BASE_URL,
+    typeof window !== "undefined" ? window.location.hostname : undefined,
+    typeof window !== "undefined" ? window.location.protocol : "http:"
+  );
+}
 
 export class ApiError extends Error {
   status: number;
@@ -47,10 +53,15 @@ function shouldFallbackToOffline(err: unknown): boolean {
 }
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const apiBase = resolveApiBase();
+  if (!apiBase) {
+    throw new Error("No public backend configured; using offline demo fallback.");
+  }
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 6000);
   try {
-    const res = await fetch(`${API_BASE}${path}`, {
+    const res = await fetch(`${apiBase}${path}`, {
       ...init,
       signal: controller.signal,
       headers: {
@@ -158,11 +169,16 @@ export async function updatePlan(
 
 export async function downloadPlanCsv(record: PlanRecord): Promise<void> {
   let csvText = "";
-  if (record.plan_id.startsWith("offline_") || record.runtime_mode === "offline_fallback") {
+  const apiBase = resolveApiBase();
+  if (
+    !apiBase ||
+    record.plan_id.startsWith("offline_") ||
+    record.runtime_mode === "offline_fallback"
+  ) {
     csvText = buildPlanCsvString(record);
   } else {
     try {
-      const res = await fetch(`${API_BASE}/api/plans/${encodeURIComponent(record.plan_id)}/export.csv`);
+      const res = await fetch(`${apiBase}/api/plans/${encodeURIComponent(record.plan_id)}/export.csv`);
       if (!res.ok) throw new Error("CSV export error");
       csvText = await res.text();
     } catch {

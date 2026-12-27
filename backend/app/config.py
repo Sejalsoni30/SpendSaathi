@@ -36,6 +36,7 @@ class Settings:
     cors_origins: tuple[str, ...] = (
         "http://localhost:3000",
         "http://127.0.0.1:3000",
+        "https://spend-saathi.vercel.app",
     )
 
     @property
@@ -70,7 +71,11 @@ def get_settings() -> Settings:
     fb_key = os.getenv("FIREBASE_API_KEY") or None
     raw_cors = os.getenv("CORS_ORIGINS", "")
     extra_origins = [o.strip().rstrip("/") for o in raw_cors.split(",") if o.strip()]
-    base_origins = ("http://localhost:3000", "http://127.0.0.1:3000")
+    base_origins = (
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "https://spend-saathi.vercel.app",
+    )
     cors_origins = tuple(dict.fromkeys([*base_origins, *extra_origins]))
 
     return Settings(

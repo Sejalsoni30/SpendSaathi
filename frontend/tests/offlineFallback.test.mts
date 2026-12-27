@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { resolveApiBase } from "../src/lib/apiBase.ts";
 import {
   EXAMPLE_CAMPAIGN_GOAL,
   offlineChat,
@@ -7,6 +8,23 @@ import {
   offlineResetDemo,
   offlineUpdatePlan,
 } from "../src/lib/offlineFallback.ts";
+
+test("resolveApiBase skips localhost calls on deployed public hosts unless a remote API URL is configured", () => {
+  assert.equal(resolveApiBase(undefined, "spend-saathi.vercel.app", "https:"), null);
+  assert.equal(
+    resolveApiBase("http://localhost:8000", "spend-saathi.vercel.app", "https:"),
+    null
+  );
+  assert.equal(
+    resolveApiBase("https://spendsaathi-api.onrender.com", "spend-saathi.vercel.app", "https:"),
+    "https://spendsaathi-api.onrender.com"
+  );
+  assert.equal(resolveApiBase(undefined, "localhost", "http:"), "http://localhost:8000");
+  assert.equal(
+    resolveApiBase(undefined, "192.168.56.1", "http:"),
+    "http://192.168.56.1:8000"
+  );
+});
 
 test("offline fallback produces 10L plan, 6L What Changed (kept/reduced/dropped), and Why Not answers", () => {
   offlineResetDemo();
