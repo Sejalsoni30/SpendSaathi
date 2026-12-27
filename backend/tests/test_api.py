@@ -118,5 +118,14 @@ def test_keyless_demo_end_to_end_api_flow(tmp_path: Path, monkeypatch) -> None:
         for row in rows:
             assert row["data_source"] == "Demo data"
             assert row["fee_label"] == "estimate"
+
+        # CORS preflight allows both localhost and local LAN origins
+        for origin in ("http://localhost:3000", "http://192.168.56.1:3000"):
+            preflight = client.options(
+                "/api/plans",
+                headers={"Origin": origin, "Access-Control-Request-Method": "POST"},
+            )
+            assert preflight.status_code == 200
+            assert preflight.headers.get("access-control-allow-origin") == origin
     finally:
         app.dependency_overrides.clear()
