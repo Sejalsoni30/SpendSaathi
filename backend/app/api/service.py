@@ -13,6 +13,7 @@ from typing import Any
 from app.config import Settings
 from app.data.database import db_session
 from app.data.demo_seed import DEMO_DATA_LABEL, FEE_ESTIMATE_LABEL
+from app.data.firebase_db import FirestoreClient
 from app.llm.chat import ASCI_DISCLOSURE_REMINDER, interpret_chat_command
 from app.llm.interpreter import build_plan_narrative, format_inr, interpret_goal
 from app.ml.predictor import ensure_model_ready
@@ -250,7 +251,7 @@ def create_plan_record(
             ),
         )
 
-    return {
+    record = {
         "plan_id": plan_id,
         "status": "draft",
         "created_at": now,
@@ -266,6 +267,8 @@ def create_plan_record(
         "revisions": [revision_entry],
         "messages": [],
     }
+    FirestoreClient(settings).sync_plan_snapshot(record)
+    return record
 
 
 def get_plan_record(db_path: Path, plan_id: str) -> dict[str, Any] | None:
@@ -459,6 +462,7 @@ def update_plan_record(
     updated = get_plan_record(settings.db_path, plan_id)
     assert updated is not None
     updated["diff"] = diff
+    FirestoreClient(settings).sync_plan_snapshot(updated)
     return updated
 
 
@@ -594,6 +598,7 @@ def approve_plan_record(
 
     approved = get_plan_record(settings.db_path, plan_id)
     assert approved is not None
+    FirestoreClient(settings).sync_plan_snapshot(approved)
     return approved
 
 

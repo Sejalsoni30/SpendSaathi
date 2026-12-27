@@ -30,6 +30,9 @@ class Settings:
     llm_model: str
     youtube_api_key: str | None
     youtube_api_terms_ack: bool
+    firebase_enabled: bool = False
+    firebase_project_id: str | None = None
+    firebase_api_key: str | None = None
 
     @property
     def has_llm_key(self) -> bool:
@@ -38,6 +41,16 @@ class Settings:
     @property
     def has_youtube_key(self) -> bool:
         return bool(self.youtube_api_key and self.youtube_api_key.strip())
+
+    @property
+    def has_firebase_config(self) -> bool:
+        return bool(
+            self.firebase_enabled
+            and self.firebase_project_id
+            and self.firebase_project_id.strip()
+            and self.firebase_api_key
+            and self.firebase_api_key.strip()
+        )
 
 
 def get_settings() -> Settings:
@@ -49,6 +62,8 @@ def get_settings() -> Settings:
 
     llm_key = os.getenv("LLM_API_KEY") or None
     yt_key = os.getenv("YOUTUBE_API_KEY") or None
+    fb_pid = os.getenv("FIREBASE_PROJECT_ID") or None
+    fb_key = os.getenv("FIREBASE_API_KEY") or None
 
     return Settings(
         demo_mode=_as_bool(os.getenv("SPENDSAATHI_DEMO_MODE"), default=True),
@@ -59,4 +74,7 @@ def get_settings() -> Settings:
         llm_model=os.getenv("LLM_MODEL", "gpt-4o-mini"),
         youtube_api_key=yt_key,
         youtube_api_terms_ack=_as_bool(os.getenv("YOUTUBE_API_TERMS_ACK"), default=False),
+        firebase_enabled=_as_bool(os.getenv("FIREBASE_ENABLED"), default=False),
+        firebase_project_id=fb_pid,
+        firebase_api_key=fb_key,
     )

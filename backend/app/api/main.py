@@ -31,6 +31,7 @@ from app.api.service import (
 )
 from app.config import Settings, get_settings
 from app.data.demo_seed import DEMO_DATA_LABEL, FEE_ESTIMATE_LABEL
+from app.data.firebase_db import FirestoreClient
 from app.data.youtube_collector import inspect_terms_conflicts
 from app.llm.interpreter import interpret_goal
 from app.optimiser.allocator import OptimisationError
@@ -77,6 +78,16 @@ def health(settings: SettingsDep) -> dict:
 @app.get("/api/compliance/youtube-terms")
 def youtube_terms_audit() -> dict:
     return inspect_terms_conflicts().to_dict()
+
+
+@app.get("/api/firebase/status")
+def api_firebase_status(settings: SettingsDep) -> dict:
+    return FirestoreClient(settings).check_status()
+
+
+@app.post("/api/firebase/seed")
+def api_firebase_seed(settings: SettingsDep) -> dict:
+    return FirestoreClient(settings).seed_demo_collections()
 
 
 @app.get("/api/creators")

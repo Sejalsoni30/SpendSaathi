@@ -16,7 +16,7 @@ SECRET_PATTERNS = [
     (
         "Non-empty secret assignment",
         re.compile(
-            r"""^(?:LLM_API_KEY|YOUTUBE_API_KEY|OPENAI_API_KEY|ANTHROPIC_API_KEY)\s*=\s*["']?[A-Za-z0-9._-]{8,}["']?$""",
+            r"""^(?:LLM_API_KEY|YOUTUBE_API_KEY|FIREBASE_API_KEY|NEXT_PUBLIC_FIREBASE_API_KEY|OPENAI_API_KEY|ANTHROPIC_API_KEY)\s*=\s*["']?[A-Za-z0-9._-]{8,}["']?$""",
             re.MULTILINE,
         ),
     ),

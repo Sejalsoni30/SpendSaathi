@@ -280,3 +280,31 @@ export async function resetDemo(): Promise<{ mode: "live_backend" | "offline_fal
     return { mode: "offline_fallback" };
   }
 }
+
+export interface FirebaseStatusReport {
+  configured: boolean;
+  provisioned: boolean;
+  status: string;
+  project_id?: string | null;
+  message: string;
+  setup_url?: string;
+}
+
+export async function getFirebaseStatus(): Promise<FirebaseStatusReport> {
+  try {
+    return await requestJson<FirebaseStatusReport>("/api/firebase/status");
+  } catch {
+    return {
+      configured: false,
+      provisioned: false,
+      status: "offline_fallback",
+      message: "Backend offline; using local Demo data snapshot.",
+    };
+  }
+}
+
+export async function seedFirebaseDemo(): Promise<
+  FirebaseStatusReport & { seeded?: boolean; creators_synced?: number }
+> {
+  return requestJson("/api/firebase/seed", { method: "POST" });
+}
