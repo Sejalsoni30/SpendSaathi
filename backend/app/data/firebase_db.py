@@ -148,13 +148,21 @@ class FirestoreClient:
             if owns:
                 client.close()
 
-    def upsert_document(self, collection_path: str, doc_id: str, payload: dict[str, Any]) -> None:
+    def upsert_document(
+        self,
+        collection_path: str,
+        doc_id: str,
+        payload: dict[str, Any],
+        *,
+        client: httpx.Client | None = None,
+    ) -> None:
         """Create or overwrite one Firestore document via PATCH."""
         url = f"{self._doc_root}/{collection_path}/{doc_id}"
-        owns = self._http_client is None
-        client = self._http_client or httpx.Client(timeout=12.0)
+        active_client = client or self._http_client
+        owns = active_client is None
+        http = active_client or httpx.Client(timeout=12.0)
         try:
-            resp = client.patch(
+            resp = http.patch(
                 url,
                 params={"key": self._settings.firebase_api_key},
                 json={"fields": to_firestore_fields(payload)},
@@ -162,7 +170,7 @@ class FirestoreClient:
             resp.raise_for_status()
         finally:
             if owns:
-                client.close()
+                http.close()
 
     def seed_demo_collections(self) -> dict[str, Any]:
         """Push SQLite demo creators and latest model metrics to Firestore."""
@@ -174,50 +182,57 @@ class FirestoreClient:
         creators = load_creator_candidates(self._settings.db_path)
 
         seeded_creators = 0
-        for c in creators:
-            doc_payload = {
-                "id": int(c["id"]),
-                "channel_id": c["channel_id"],
-                "name": c["name"],
-                "handle": c["handle"],
-                "niche": c["niche"],
-                "language": c["language"],
-                "city_region": c["city_region"],
-                "subscribers": int(c["subscribers"]),
-                "estimated_fee_inr": int(c["estimated_fee_inr"]),
-                "fee_label": c["fee_label"],
-                "is_rising": bool(c["is_rising"]),
-                "data_source": c["data_source"],
-                "audience_fit_tags": c["audience_fit_tags"],
-                "predicted_low_views": int(c["predicted_low_views"]),
-                "predicted_likely_views": int(c["predicted_likely_views"]),
-                "predicted_high_views": int(c["predicted_high_views"]),
-                "predicted_engagement_rate": float(c["predicted_engagement_rate"]),
-                "baseline_median_10_views": int(c["baseline_median_10_views"]),
-                "cpv_likely_inr": float(c["cpv_likely_inr"]),
-                "risk_score": float(c["risk_score"]),
-                "risk_flags": c["risk_flags"],
-                "why_factors": c["why_factors"],
-            }
-            self.upsert_document("creators", str(c["id"]), doc_payload)
-            seeded_creators += 1
+        owns = self._http_client is None
+        shared_client = self._http_client or httpx.Client(timeout=15.0)
+        try:
+            for c in creators:
+                doc_payload = {
+                    "id": int(c["id"]),
+                    "channel_id": c["channel_id"],
+                    "name": c["name"],
+                    "handle": c["handle"],
+                    "niche": c["niche"],
+                    "language": c["language"],
+                    "city_region": c["city_region"],
+                    "subscribers": int(c["subscribers"]),
+                    "estimated_fee_inr": int(c["estimated_fee_inr"]),
+                    "fee_label": c["fee_label"],
+                    "is_rising": bool(c["is_rising"]),
+                    "data_source": c["data_source"],
+                    "audience_fit_tags": c["audience_fit_tags"],
+                    "predicted_low_views": int(c["predicted_low_views"]),
+                    "predicted_likely_views": int(c["predicted_likely_views"]),
+                    "predicted_high_views": int(c["predicted_high_views"]),
+                    "predicted_engagement_rate": float(c["predicted_engagement_rate"]),
+                    "baseline_median_10_views": int(c["baseline_median_10_views"]),
+                    "cpv_likely_inr": float(c["cpv_likely_inr"]),
+                    "risk_score": float(c["risk_score"]),
+                    "risk_flags": c["risk_flags"],
+                    "why_factors": c["why_factors"],
+                }
+                self.upsert_document("creators", str(c["id"]), doc_payload, client=shared_client)
+                seeded_creators += 1
 
-        self.upsert_document(
-            "model_runs",
-            str(metrics["run_id"]),
-            {
-                "run_id": metrics["run_id"],
-                "trained_at": metrics["trained_at"],
-                "cutoff_date": metrics["cutoff_date"],
-                "train_rows": int(metrics["train_rows"]),
-                "test_rows": int(metrics["test_rows"]),
-                "baseline_name": metrics["baseline_name"],
-                "lgbm_mae_views": float(metrics["lightgbm"]["mae_views"]),
-                "baseline_mae_views": float(metrics["baseline_median_10"]["mae_views"]),
-                "interval_coverage": float(metrics["interval_coverage"]),
-                "data_label": metrics["data_label"],
-            },
-        )
+            self.upsert_document(
+                "model_runs",
+                str(metrics["run_id"]),
+                {
+                    "run_id": metrics["run_id"],
+                    "trained_at": metrics["trained_at"],
+                    "cutoff_date": metrics["cutoff_date"],
+                    "train_rows": int(metrics["train_rows"]),
+                    "test_rows": int(metrics["test_rows"]),
+                    "baseline_name": metrics["baseline_name"],
+                    "lgbm_mae_views": float(metrics["lightgbm"]["mae_views"]),
+                    "baseline_mae_views": float(metrics["baseline_median_10"]["mae_views"]),
+                    "interval_coverage": float(metrics["interval_coverage"]),
+                    "data_label": metrics["data_label"],
+                },
+                client=shared_client,
+            )
+        finally:
+            if owns:
+                shared_client.close()
         return {
             "seeded": True,
             "status": "connected",

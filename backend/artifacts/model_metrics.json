@@ -1,6 +1,6 @@
 {
-  "run_id": "run_20261227T084655Z_ef3c51",
-  "trained_at": "2026-12-27T08:46:55Z",
+  "run_id": "run_20261227T085258Z_6a88d2",
+  "trained_at": "2026-12-27T08:52:58Z",
   "split_method": "chronological_time_split",
   "cutoff_date": "2026-10-12T12:00:00Z",
   "train_rows": 308,
