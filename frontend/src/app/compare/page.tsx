@@ -110,7 +110,7 @@ export default function ComparePage() {
         {pinnedCreators.map((c) => (
           <div
             key={c.id}
-            className="flex flex-col justify-between rounded-2xl border border-brand-500/40 bg-white p-4 shadow-sm dark:border-brand-500/30 dark:bg-slate-900"
+            className="flex min-w-0 flex-col justify-between rounded-2xl border border-brand-500/40 bg-white p-4 shadow-sm dark:border-brand-500/30 dark:bg-slate-900"
           >
             <div>
               <div className="flex items-start justify-between gap-2">
@@ -174,12 +174,56 @@ export default function ComparePage() {
         ))}
       </section>
 
-      {/* Full Roster Table */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+      {/* Full Roster Table & Mobile Cards */}
+      <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="text-base font-bold text-slate-900 dark:text-white">
           Full Indian Tech YouTube Roster (Demo data)
         </h2>
-        <div className="mt-3 overflow-x-auto">
+        <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:hidden">
+          {sortedCreators.map((c) => {
+            const pinned = selectedIds.includes(c.id);
+            return (
+              <div
+                key={`mob-${c.id}`}
+                className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-xs dark:border-slate-800 dark:bg-slate-950/60"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <Link
+                      href={`/creators/${c.id}`}
+                      className="text-sm font-bold text-slate-900 hover:text-brand-600 dark:text-white"
+                    >
+                      {c.name}
+                    </Link>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {formatNiche(c.niche)} · {c.language}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => togglePin(c.id)}
+                    className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-semibold ${
+                      pinned
+                        ? "bg-brand-600 text-white"
+                        : "border border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                    }`}
+                  >
+                    {pinned ? "Pinned" : "Pin"}
+                  </button>
+                </div>
+                <div className="mt-2 grid grid-cols-2 gap-1.5 font-mono text-[11px] text-slate-700 dark:text-slate-300">
+                  <span>Fee: {formatINR(c.estimated_fee_inr)}</span>
+                  <span>Subs: {formatIndianCount(c.subscribers)}</span>
+                  <span>Likely: {formatCompactViews(c.predicted_likely_views)}</span>
+                  <span className="font-semibold text-brand-600 dark:text-brand-500">
+                    CPV: ₹{c.cpv_likely_inr.toFixed(2)}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div className="mt-3 hidden lg:block overflow-x-auto">
           <table className="w-full min-w-[820px] text-left text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-xs uppercase text-slate-500 dark:border-slate-800 dark:text-slate-400">

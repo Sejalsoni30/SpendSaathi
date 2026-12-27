@@ -12,18 +12,18 @@ export function WhatChangedPanel({ diff }: { diff: PlanDiff }) {
   return (
     <section
       aria-label="What changed"
-      className="rounded-2xl border border-sky-300/80 bg-sky-50/70 p-5 dark:border-sky-800/70 dark:bg-sky-950/30"
+      className="min-w-0 rounded-2xl border border-sky-300/80 bg-sky-50/70 p-4 sm:p-5 dark:border-sky-800/70 dark:bg-sky-950/30"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-base font-bold text-sky-950 dark:text-sky-100">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="text-base font-bold break-words text-sky-950 dark:text-sky-100">
             What Changed ({formatINR(diff.budget_before_inr)} → {formatINR(diff.budget_after_inr)})
           </h2>
           <p className="text-xs text-sky-900/80 dark:text-sky-300/90">
             Side-by-side allocation shift showing creators kept, reduced, dropped, and added.
           </p>
         </div>
-        <div className="flex flex-wrap gap-3 font-mono text-xs tabular-nums text-sky-950 dark:text-sky-200">
+        <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs tabular-nums text-sky-950 dark:text-sky-200">
           <span>
             Spend: {formatINR(diff.allocated_spend_before_inr)} →{" "}
             {formatINR(diff.allocated_spend_after_inr)}

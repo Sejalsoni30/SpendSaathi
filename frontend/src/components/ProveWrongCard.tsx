@@ -40,7 +40,7 @@ export function ProveWrongCard({
   return (
     <section
       aria-label="What could prove us wrong"
-      className="rounded-2xl border border-amber-300/80 bg-amber-50/70 p-5 dark:border-amber-800/70 dark:bg-amber-950/20"
+      className="min-w-0 rounded-2xl border border-amber-300/80 bg-amber-50/70 p-4 sm:p-5 dark:border-amber-800/70 dark:bg-amber-950/20"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>

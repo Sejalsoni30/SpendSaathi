@@ -57,14 +57,17 @@ export function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-3">
-          <Link href="/" className="flex items-center gap-2.5 font-bold tracking-tight text-slate-900 dark:text-white">
-            <BrandLogo className="h-9 w-9 shrink-0 drop-shadow-sm" />
-            <span className="text-lg">SpendSaathi</span>
+    <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Link
+            href="/"
+            className="flex shrink-0 items-center gap-2 font-bold tracking-tight text-slate-900 dark:text-white"
+          >
+            <BrandLogo className="h-8 w-8 sm:h-9 sm:w-9 shrink-0 drop-shadow-sm" />
+            <span className="text-base sm:text-lg">SpendSaathi</span>
           </Link>
-          <span className="hidden sm:inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-300">
+          <span className="hidden sm:inline-flex truncate items-center rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-300">
             Demo data · Fee estimates
           </span>
           {offlineMode ? (
@@ -114,7 +117,7 @@ export function Navbar() {
           </button>
         </nav>
 
-        <div className="flex items-center gap-2 md:hidden">
+        <div className="flex shrink-0 items-center gap-2 md:hidden">
           <button
             type="button"
             onClick={toggleTheme}

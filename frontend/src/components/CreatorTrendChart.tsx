@@ -50,8 +50,8 @@ export function CreatorTrendChart({
           {ordered.length} uploads
         </span>
       </div>
-      <div className="overflow-x-auto">
-        <svg viewBox={`0 0 ${width} ${height}`} className="h-52 w-full min-w-[520px]">
+      <div className="w-full overflow-hidden">
+        <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full">
           {[0, 0.5, 1].map((frac) => {
             const y = padY + innerH - frac * innerH;
             const val = maxViews * frac;

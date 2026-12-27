@@ -100,7 +100,7 @@ export default function CreatorDetailPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-right dark:border-slate-800 dark:bg-slate-900">
+        <div className="w-full sm:w-auto rounded-2xl border border-slate-200 bg-white px-5 py-3 text-left sm:text-right dark:border-slate-800 dark:bg-slate-900">
           <div className="text-xs text-slate-500 dark:text-slate-400">
             Estimated Sponsorship Fee ({detail.fee_label})
           </div>
@@ -112,7 +112,7 @@ export default function CreatorDetailPage() {
 
       {/* Model forecast & diagnostics */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-2 dark:border-slate-800 dark:bg-slate-900">
+        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 lg:col-span-2 dark:border-slate-800 dark:bg-slate-900">
           <h2 className="text-base font-bold text-slate-900 dark:text-white">
             Sponsored Video View Forecast (Next Upload)
           </h2>
@@ -165,7 +165,7 @@ export default function CreatorDetailPage() {
           </ul>
         </div>
 
-        <div className="rounded-2xl border border-amber-300/70 bg-amber-50/70 p-5 dark:border-amber-800/60 dark:bg-amber-950/25">
+        <div className="min-w-0 rounded-2xl border border-amber-300/70 bg-amber-50/70 p-4 sm:p-5 dark:border-amber-800/60 dark:bg-amber-950/25">
           <h2 className="flex items-center gap-2 text-base font-bold text-amber-950 dark:text-amber-200">
             <AlertTriangle className="h-4 w-4" />
             Risk & Caution Notes
@@ -194,12 +194,42 @@ export default function CreatorDetailPage() {
 
       <CreatorTrendChart videos={videos} predictedLikely={creator.predicted_likely_views} />
 
-      {/* Video History Table */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+      {/* Video History Table / Mobile Cards */}
+      <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="text-base font-bold text-slate-900 dark:text-white">
           Historical Uploads ({videos.length} videos · {detail.data_label})
         </h2>
-        <div className="mt-3 overflow-x-auto">
+        <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:hidden">
+          {videos.map((v) => {
+            const eng = (v.likes + v.comments) / Math.max(1, v.views);
+            return (
+              <div
+                key={`mob-${v.video_id}`}
+                className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-xs dark:border-slate-800 dark:bg-slate-950/60"
+              >
+                <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                  <span className="font-mono">{v.published_at.slice(0, 10)}</span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 font-medium ${
+                      v.is_sponsored
+                        ? "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+                        : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                    }`}
+                  >
+                    {v.is_sponsored ? "Sponsored" : "Organic"}
+                  </span>
+                </div>
+                <div className="mt-1 font-medium text-slate-900 dark:text-slate-100">{v.title}</div>
+                <div className="mt-1.5 flex flex-wrap gap-3 font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                  <span>{formatIndianCount(v.views)} views</span>
+                  <span>{formatIndianCount(v.likes)} likes</span>
+                  <span>{formatPercent(eng, 2)} eng</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div className="mt-3 hidden lg:block overflow-x-auto">
           <table className="w-full min-w-[680px] text-left text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-xs uppercase text-slate-500 dark:border-slate-800 dark:text-slate-400">

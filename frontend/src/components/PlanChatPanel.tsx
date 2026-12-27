@@ -73,9 +73,9 @@ export function PlanChatAndApprovalPanel({
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
       {/* Conversational Q&A and edits */}
-      <section className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-3 dark:border-slate-800 dark:bg-slate-900">
+      <section className="flex min-w-0 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 lg:col-span-3 dark:border-slate-800 dark:bg-slate-900">
         <div>
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
             <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
               <MessageSquare className="h-4 w-4 text-brand-600 dark:text-brand-500" />
               Question & Edit This Plan
@@ -110,10 +110,10 @@ export function PlanChatAndApprovalPanel({
               record.messages.map((m) => (
                 <div
                   key={m.id}
-                  className={`rounded-xl p-3 text-xs leading-relaxed ${
+                  className={`rounded-xl p-3 text-xs leading-relaxed break-words ${
                     m.role === "user"
-                      ? "ml-8 bg-slate-900 text-white dark:bg-slate-700"
-                      : "mr-4 border border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+                      ? "ml-4 sm:ml-8 bg-slate-900 text-white dark:bg-slate-700"
+                      : "mr-2 sm:mr-4 border border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
                   }`}
                 >
                   <div className="mb-1 text-[10px] font-semibold uppercase opacity-70">
@@ -154,19 +154,19 @@ export function PlanChatAndApprovalPanel({
               e.preventDefault();
               void submitChat(message);
             }}
-            className="flex gap-2"
+            className="flex flex-col gap-2 sm:flex-row"
           >
             <input
               type="text"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Ask 'Why not ...?' or say 'Cut the budget to ₹6,00,000'..."
-              className="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+              placeholder="Ask 'Why not ...?' or 'Cut the budget to ₹6,00,000'..."
+              className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950"
             />
             <button
               type="submit"
               disabled={sending || message.trim().length < 2}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
             >
               {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               Send
@@ -176,7 +176,7 @@ export function PlanChatAndApprovalPanel({
       </section>
 
       {/* ASCI Disclosure Reminder & Plan Approval */}
-      <section className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-2 dark:border-slate-800 dark:bg-slate-900">
+      <section className="flex min-w-0 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 lg:col-span-2 dark:border-slate-800 dark:bg-slate-900">
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">

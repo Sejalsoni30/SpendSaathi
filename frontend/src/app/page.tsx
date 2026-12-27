@@ -98,16 +98,16 @@ export default function HomePage() {
 
   return (
     <div className="space-y-10">
-      <section className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10 dark:border-slate-800 dark:bg-slate-900">
-        <div className="max-w-3xl space-y-4">
-          <div className="inline-flex items-center gap-2 rounded-full border border-brand-500/30 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 dark:border-brand-500/40 dark:bg-brand-700/20 dark:text-brand-100">
-            <Sparkles className="h-3.5 w-3.5" />
-            Indian Tech YouTube · LightGBM + PuLP Co-Pilot · Demo data
+      <section className="relative min-w-0 overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-10 dark:border-slate-800 dark:bg-slate-900">
+        <div className="max-w-3xl space-y-3 sm:space-y-4">
+          <div className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-2xl sm:rounded-full border border-brand-500/30 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 dark:border-brand-500/40 dark:bg-brand-700/20 dark:text-brand-100">
+            <Sparkles className="h-3.5 w-3.5 shrink-0" />
+            <span>Indian Tech YouTube · LightGBM + PuLP Co-Pilot · Demo data</span>
           </div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
             Turn one goal sentence and INR budget into an auditable creator plan.
           </h1>
-          <p className="text-base text-slate-600 dark:text-slate-300">
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300">
             No forms or filter spreadsheets. Describe who you want to reach and how much to invest —
             SpendSaathi predicts low, likely, and high views from past video behavior and solves a
             constrained budget mix with reserve protection and rising-creator balance.
@@ -120,11 +120,11 @@ export default function HomePage() {
           </label>
           <textarea
             id="goal-input"
-            rows={3}
+            rows={4}
             value={goalText}
             onChange={(e) => setGoalText(e.target.value)}
             placeholder="Example: Promote our flagship 5G smartphone in Hinglish with ₹10,00,000 budget..."
-            className="w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3.5 text-base text-slate-900 shadow-inner placeholder:text-slate-400 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:bg-slate-950"
+            className="w-full min-h-[116px] sm:min-h-[96px] rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3.5 text-sm sm:text-base text-slate-900 shadow-inner placeholder:text-slate-400 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/25 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:bg-slate-950"
           />
 
           <div className="flex flex-wrap items-center gap-2">
@@ -146,11 +146,11 @@ export default function HomePage() {
           {error ? <ErrorBanner message={error} /> : null}
 
           <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
               <button
                 type="submit"
                 disabled={submitting || loadingExample || goalText.trim().length < 3}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-brand-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? (
                   <>
@@ -168,7 +168,7 @@ export default function HomePage() {
                 type="button"
                 disabled={submitting || loadingExample}
                 onClick={() => void handleLoadExampleCampaign()}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-brand-600/40 bg-brand-50 px-5 py-3 text-sm font-semibold text-brand-700 transition hover:bg-brand-100 disabled:opacity-60 dark:border-brand-500/40 dark:bg-brand-700/20 dark:text-brand-100 dark:hover:bg-brand-700/30"
+                className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-brand-600/40 bg-brand-50 px-5 py-3 text-sm font-semibold text-brand-700 transition hover:bg-brand-100 disabled:opacity-60 dark:border-brand-500/40 dark:bg-brand-700/20 dark:text-brand-100 dark:hover:bg-brand-700/30"
               >
                 {loadingExample ? (
                   <>

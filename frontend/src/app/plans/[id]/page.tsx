@@ -242,8 +242,8 @@ export default function PlanWorkspacePage() {
       </div>
 
       {/* Executive KPI Strip */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Budget</div>
           <div className="mt-1 text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-white">
             {formatINR(plan.budget_inr)}
@@ -288,7 +288,7 @@ export default function PlanWorkspacePage() {
           </div>
         </div>
 
-        <div className="col-span-2 lg:col-span-1 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <div className="min-w-0 sm:col-span-2 lg:col-span-1 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
             Rising-Creator Share
           </div>
@@ -565,7 +565,7 @@ export default function PlanWorkspacePage() {
       </section>
 
       {/* Why not this creator? */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+      <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-lg font-bold text-slate-900 dark:text-white">
@@ -587,7 +587,72 @@ export default function PlanWorkspacePage() {
           </div>
         </div>
 
-        <div className="mt-4 overflow-x-auto">
+        {/* Mobile & Tablet cards */}
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:hidden">
+          {filteredExcluded.map((c) => {
+            const isRemoved = removedIds.has(c.creator_id);
+            return (
+              <div
+                key={`mob-${c.creator_id}`}
+                className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs dark:border-slate-800 dark:bg-slate-950/60"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <Link
+                      href={`/creators/${c.creator_id}`}
+                      className="text-sm font-bold text-slate-900 hover:text-brand-600 dark:text-white"
+                    >
+                      {c.name}
+                    </Link>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {formatIndianCount(c.subscribers)} subs · {formatCompactViews(c.predicted_likely_views)} likely · ₹{c.cpv_likely_inr.toFixed(2)} CPV
+                    </div>
+                  </div>
+                  <div className="font-mono font-bold text-slate-900 dark:text-white">
+                    {formatINR(c.estimated_fee_inr)}
+                  </div>
+                </div>
+                <p className="mt-2 font-medium text-slate-800 dark:text-slate-200">
+                  {c.reasons.join(" ")}
+                </p>
+                <p className="mt-1 text-slate-500 dark:text-slate-400">{c.swap_tradeoff_note}</p>
+                <div className="mt-2.5 flex justify-end">
+                  {isRemoved ? (
+                    <button
+                      type="button"
+                      disabled={updating}
+                      onClick={() =>
+                        void runPlanMutation({
+                          restore_creator_id: c.creator_id,
+                          instruction: `Restored ${c.name}`,
+                        })
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium dark:border-slate-700 dark:bg-slate-900"
+                    >
+                      Restore
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={updating}
+                      onClick={() =>
+                        void runPlanMutation({
+                          lock_creator_id: c.creator_id,
+                          instruction: `Locked ${c.name} into plan`,
+                        })
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-brand-500/50 bg-white px-3 py-1.5 text-xs font-medium text-brand-700 dark:bg-slate-900 dark:text-brand-300"
+                    >
+                      <Plus className="h-3 w-3" /> Force Lock
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="mt-4 hidden lg:block overflow-x-auto">
           <table className="w-full min-w-[700px] text-left text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-xs uppercase text-slate-500 dark:border-slate-800 dark:text-slate-400">

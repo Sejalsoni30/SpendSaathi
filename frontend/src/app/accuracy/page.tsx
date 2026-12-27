@@ -26,14 +26,13 @@ export default function AccuracyPage() {
     setLoading(true);
     setError(null);
     try {
-      const [accRes, termsRes, fbRes] = await Promise.all([
+      const [accRes, termsRes] = await Promise.all([
         getAccuracyReport(),
         getYouTubeTermsReport(),
-        getFirebaseStatus(),
       ]);
       setAccuracy(accRes);
       setTerms(termsRes);
-      setFirebaseStatus(fbRes);
+      void getFirebaseStatus().then(setFirebaseStatus);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load accuracy metrics.");
     } finally {
@@ -58,10 +57,10 @@ export default function AccuracyPage() {
   return (
     <div className="space-y-8">
       <div>
-        <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+        <div className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-2xl sm:rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
           {accuracy.data_label} · Chronological cutoff {accuracy.cutoff_date.slice(0, 10)}
         </div>
-        <h1 className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
+        <h1 className="mt-2 text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
           Model Accuracy & YouTube API Terms Audit
         </h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
@@ -120,7 +119,7 @@ export default function AccuracyPage() {
 
       {/* Feature Importances & Per-Creator Breakdown */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900">
           <h2 className="text-base font-bold text-slate-900 dark:text-white">
             Top Past-Only Model Drivers
           </h2>
@@ -144,11 +143,34 @@ export default function AccuracyPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900">
           <h2 className="text-base font-bold text-slate-900 dark:text-white">
             Held-Out Error by Creator
           </h2>
-          <div className="mt-3 max-h-80 overflow-y-auto">
+          <div className="mt-3 max-h-80 space-y-2 overflow-y-auto md:hidden">
+            {accuracy.per_creator_test_metrics.map((row) => (
+              <div
+                key={`mob-${row.creator_id}`}
+                className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 text-xs dark:border-slate-800 dark:bg-slate-950/60"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-900 dark:text-white">
+                    {row.creator_name}
+                  </span>
+                  <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                    {row.test_videos} videos · {formatPercent(row.interval_coverage, 0)} cov
+                  </span>
+                </div>
+                <div className="mt-1 flex justify-between font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                  <span>LGBM MAE: {formatIndianCount(row.lgbm_mae_views)}</span>
+                  <span className="text-slate-500">
+                    Med-10: {formatIndianCount(row.baseline_mae_views)}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 hidden max-h-80 overflow-auto md:block">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-200 uppercase text-slate-500 dark:border-slate-800 dark:text-slate-400">
