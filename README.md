@@ -4,7 +4,7 @@
 
 [![EnCode 2027 x Live2.ai](https://img.shields.io/badge/Hackathon-EnCode%202027%20%C3%97%20Live2.ai%20(%22Spend%20It%20Right%22)-6366f1)](https://github.com/Sejalsoni30/SpendSaathi)
 [![Live Prototype](https://img.shields.io/badge/Live%20Prototype-spend--saathi.vercel.app-10b981)](https://spend-saathi.vercel.app/)
-[![5-Page PDF Report](https://img.shields.io/badge/5--Page%20PDF%20Report-Add%20in%20docs%2F-f59e0b)](#submission-links)
+[![5-Page PDF Report](https://img.shields.io/badge/5--Page%20PDF%20Report-Read%20on%20Google%20Drive-f59e0b)](https://drive.google.com/file/d/13lMnx7yU2swJqqjLl4sOFfd0fIOuriKn/view?usp=sharing)
 [![2-Min Demo Video](https://img.shields.io/badge/2--Min%20Demo%20Video-Watch%20on%20Google%20Drive-ef4444)](https://drive.google.com/file/d/1U-pmMo57i05V500yMG5jDprRvxYxVuYs/view?usp=drive_link)
 
 ### Submission Links
@@ -12,7 +12,7 @@
 | Deliverable | Link / Placeholder |
 | --- | --- |
 | **Live Prototype URL** | **[https://spend-saathi.vercel.app/](https://spend-saathi.vercel.app/)** |
-| **5-Page PDF Report** | `[Placeholder — place final 5-page PDF inside docs/, e.g. docs/SpendSaathi_Report.pdf]` |
+| **5-Page PDF Report** | **[Read 5-Page PDF Report (Google Drive)](https://drive.google.com/file/d/13lMnx7yU2swJqqjLl4sOFfd0fIOuriKn/view?usp=sharing)** |
 | **2-Minute Demo Video URL** | **[Watch Demo Video (Google Drive)](https://drive.google.com/file/d/1U-pmMo57i05V500yMG5jDprRvxYxVuYs/view?usp=drive_link)** |
 | **3-Minute Demo Script** | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) |
 | **YouTube API Policy Audit** | [docs/YOUTUBE_API_TERMS.md](docs/YOUTUBE_API_TERMS.md) |
