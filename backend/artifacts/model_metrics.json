@@ -1,0 +1,228 @@
+{
+  "run_id": "run_20261227T071031Z_844476",
+  "trained_at": "2026-12-27T07:10:31Z",
+  "split_method": "chronological_time_split",
+  "cutoff_date": "2026-10-12T12:00:00Z",
+  "train_rows": 308,
+  "test_rows": 105,
+  "baseline_name": "median_last_10_videos",
+  "quantiles": {
+    "low": 0.1,
+    "likely": 0.5,
+    "high": 0.9
+  },
+  "lightgbm": {
+    "mae_views": 53251.07,
+    "rmse_views": 96848.43,
+    "mape": 0.2631
+  },
+  "baseline_median_10": {
+    "mae_views": 55847.54,
+    "rmse_views": 95092.15,
+    "mape": 0.298
+  },
+  "mae_improvement_vs_baseline_pct": 4.65,
+  "interval_coverage": 0.6286,
+  "pinball_loss_log1p": {
+    "low": 0.0575,
+    "likely": 0.1536,
+    "high": 0.107
+  },
+  "per_creator_test_metrics": [
+    {
+      "creator_id": 1,
+      "creator_name": "Aarav Gadgets Hindi",
+      "test_videos": 6,
+      "lgbm_mae_views": 38621.2,
+      "baseline_mae_views": 62569.2,
+      "interval_coverage": 0.5
+    },
+    {
+      "creator_id": 2,
+      "creator_name": "PixelBazaar Labs",
+      "test_videos": 6,
+      "lgbm_mae_views": 71291.3,
+      "baseline_mae_views": 42458.9,
+      "interval_coverage": 0.5
+    },
+    {
+      "creator_id": 3,
+      "creator_name": "Rohan Benchmarks",
+      "test_videos": 6,
+      "lgbm_mae_views": 18930.1,
+      "baseline_mae_views": 31196.0,
+      "interval_coverage": 1.0
+    },
+    {
+      "creator_id": 4,
+      "creator_name": "KiranByte Rising",
+      "test_videos": 7,
+      "lgbm_mae_views": 94975.0,
+      "baseline_mae_views": 99425.4,
+      "interval_coverage": 0.286
+    },
+    {
+      "creator_id": 5,
+      "creator_name": "Neha Budget Tech",
+      "test_videos": 6,
+      "lgbm_mae_views": 42824.9,
+      "baseline_mae_views": 41618.6,
+      "interval_coverage": 0.5
+    },
+    {
+      "creator_id": 6,
+      "creator_name": "FlashHype Tech",
+      "test_videos": 6,
+      "lgbm_mae_views": 108226.1,
+      "baseline_mae_views": 113306.2,
+      "interval_coverage": 0.833
+    },
+    {
+      "creator_id": 7,
+      "creator_name": "DesiAudio & Gear",
+      "test_videos": 6,
+      "lgbm_mae_views": 16693.3,
+      "baseline_mae_views": 17503.8,
+      "interval_coverage": 0.667
+    },
+    {
+      "creator_id": 8,
+      "creator_name": "TamilTech Pulse",
+      "test_videos": 6,
+      "lgbm_mae_views": 103330.4,
+      "baseline_mae_views": 99204.0,
+      "interval_coverage": 0.5
+    },
+    {
+      "creator_id": 9,
+      "creator_name": "TeluguCircuit",
+      "test_videos": 6,
+      "lgbm_mae_views": 53487.3,
+      "baseline_mae_views": 56125.0,
+      "interval_coverage": 0.167
+    },
+    {
+      "creator_id": 10,
+      "creator_name": "Vikram Silicon",
+      "test_videos": 5,
+      "lgbm_mae_views": 184837.8,
+      "baseline_mae_views": 165334.6,
+      "interval_coverage": 0.2
+    },
+    {
+      "creator_id": 11,
+      "creator_name": "Sana Laptop Guide",
+      "test_videos": 6,
+      "lgbm_mae_views": 8175.1,
+      "baseline_mae_views": 15582.1,
+      "interval_coverage": 1.0
+    },
+    {
+      "creator_id": 12,
+      "creator_name": "MetroTech Overload",
+      "test_videos": 7,
+      "lgbm_mae_views": 32952.3,
+      "baseline_mae_views": 32180.7,
+      "interval_coverage": 0.714
+    },
+    {
+      "creator_id": 13,
+      "creator_name": "Arjun Desk & Wear",
+      "test_videos": 6,
+      "lgbm_mae_views": 10786.3,
+      "baseline_mae_views": 25628.4,
+      "interval_coverage": 1.0
+    },
+    {
+      "creator_id": 14,
+      "creator_name": "CodeCraft India",
+      "test_videos": 5,
+      "lgbm_mae_views": 26952.3,
+      "baseline_mae_views": 32927.2,
+      "interval_coverage": 0.8
+    },
+    {
+      "creator_id": 15,
+      "creator_name": "CameraCheck Bharat",
+      "test_videos": 5,
+      "lgbm_mae_views": 41918.8,
+      "baseline_mae_views": 53798.9,
+      "interval_coverage": 0.2
+    },
+    {
+      "creator_id": 16,
+      "creator_name": "Ananya Explains Tech",
+      "test_videos": 5,
+      "lgbm_mae_views": 11585.0,
+      "baseline_mae_views": 19047.2,
+      "interval_coverage": 1.0
+    },
+    {
+      "creator_id": 17,
+      "creator_name": "ViralDrop Unboxing",
+      "test_videos": 5,
+      "lgbm_mae_views": 85208.8,
+      "baseline_mae_views": 87079.2,
+      "interval_coverage": 0.8
+    },
+    {
+      "creator_id": 18,
+      "creator_name": "Pranav PC Forge",
+      "test_videos": 6,
+      "lgbm_mae_views": 18193.8,
+      "baseline_mae_views": 20110.0,
+      "interval_coverage": 0.667
+    }
+  ],
+  "feature_importances": [
+    {
+      "feature": "topic_code",
+      "importance": 0.1092
+    },
+    {
+      "feature": "past_median_10_log_views",
+      "importance": 0.0908
+    },
+    {
+      "feature": "trend_slope_last_10",
+      "importance": 0.0822
+    },
+    {
+      "feature": "past_std_10_log_views",
+      "importance": 0.0768
+    },
+    {
+      "feature": "trend_ratio_3_over_10",
+      "importance": 0.0681
+    },
+    {
+      "feature": "past_median_3_log_views",
+      "importance": 0.0627
+    },
+    {
+      "feature": "past_comment_like_ratio_10",
+      "importance": 0.0605
+    },
+    {
+      "feature": "video_count_prior",
+      "importance": 0.0584
+    },
+    {
+      "feature": "past_sponsored_effect",
+      "importance": 0.0486
+    },
+    {
+      "feature": "past_median_eng_rate_10",
+      "importance": 0.0454
+    },
+    {
+      "feature": "past_median_5_log_views",
+      "importance": 0.04
+    },
+    {
+      "feature": "past_mean_10_log_views",
+      "importance": 0.0346
+    }
+  ],
+  "data_label": "Demo data (synthetic Indian tech YouTube creators)"
+}

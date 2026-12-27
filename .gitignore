@@ -23,6 +23,7 @@ htmlcov/
 *.sqlite3
 backend/data/*.db
 backend/data/*.sqlite*
+backend/artifacts/lgbm_models.json
 
 # Node / Next.js
 node_modules/
