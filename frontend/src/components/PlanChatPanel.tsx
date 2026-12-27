@@ -134,16 +134,11 @@ export function PlanChatAndApprovalPanel({
                         {m.diff.likely_views_delta >= 0 ? "+" : ""}
                         {formatCompactViews(m.diff.likely_views_delta)})
                       </div>
-                      {m.diff.added_creators.length > 0 ? (
-                        <div className="text-emerald-700 dark:text-emerald-300">
-                          + Added: {m.diff.added_creators.map((c) => c.name).join(", ")}
-                        </div>
-                      ) : null}
-                      {m.diff.dropped_creators.length > 0 ? (
-                        <div className="text-rose-700 dark:text-rose-300">
-                          − Dropped: {m.diff.dropped_creators.map((c) => c.name).join(", ")}
-                        </div>
-                      ) : null}
+                      <div>
+                        Kept: {m.diff.kept_creators?.length ?? 0} · Reduced:{" "}
+                        {m.diff.reduced_creators?.length ?? 0} · Dropped:{" "}
+                        {m.diff.dropped_creators.length} · Added: {m.diff.added_creators.length}
+                      </div>
                     </div>
                   ) : null}
                 </div>

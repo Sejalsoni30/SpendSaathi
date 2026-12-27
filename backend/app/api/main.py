@@ -26,6 +26,7 @@ from app.api.service import (
     handle_plan_chat,
     list_creators,
     list_plan_records,
+    reset_demo_workspace,
     update_plan_record,
 )
 from app.config import Settings, get_settings
@@ -196,6 +197,11 @@ def api_plan_chat(
     if res is None:
         raise HTTPException(status_code=404, detail=f"Plan {plan_id} not found.")
     return res
+
+
+@app.post("/api/demo/reset")
+def api_reset_demo(settings: SettingsDep) -> dict:
+    return reset_demo_workspace(settings)
 
 
 @app.post("/api/plans/{plan_id}/approve", response_model=PlanResponse)

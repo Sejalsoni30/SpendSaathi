@@ -1,3 +1,13 @@
+export interface CreatorCheckpoint {
+  creator_id: number;
+  creator_name: string;
+  format_tier: string;
+  risk_level: "elevated" | "moderate" | "standard" | string;
+  checkpoint_title: string;
+  pre_booking_check: string;
+  early_signal_to_watch: string;
+}
+
 export interface CreatorPredictionItem {
   id: number;
   channel_id: string;
@@ -24,6 +34,8 @@ export interface CreatorPredictionItem {
   risk_flags: string[];
   why_factors: string[];
   allocated_inr?: number;
+  allocation_tier?: string;
+  allocation_label?: string;
   expected_engagements?: number;
   is_locked?: boolean;
   is_removed?: boolean;
@@ -67,9 +79,22 @@ export interface PlanPayload {
   excluded_creators: ExcludedCreatorReason[];
   tradeoffs: string[];
   risks_to_plan: string[];
+  creator_checkpoints?: CreatorCheckpoint[];
   data_label: string;
   fee_label: string;
   solver: string;
+}
+
+export interface CreatorChangeEntry {
+  creator_id: number;
+  name: string;
+  allocated_before_inr: number;
+  allocated_after_inr: number;
+  delta_inr: number;
+  tier_before: string;
+  tier_after: string;
+  likely_views_before: number;
+  likely_views_after: number;
 }
 
 export interface PlanDiff {
@@ -86,16 +111,21 @@ export interface PlanDiff {
   likely_views_delta: number;
   creators_before_count: number;
   creators_after_count: number;
+  kept_creators?: CreatorChangeEntry[];
+  reduced_creators?: CreatorChangeEntry[];
+  expanded_creators?: CreatorChangeEntry[];
   added_creators: Array<{
     creator_id: number;
     name: string;
     allocated_inr: number;
+    tier_after?: string;
     predicted_likely_views: number;
   }>;
   dropped_creators: Array<{
     creator_id: number;
     name: string;
     allocated_inr: number;
+    tier_before?: string;
     predicted_likely_views: number;
   }>;
 }
@@ -158,6 +188,7 @@ export interface PlanRecord {
   diff: PlanDiff | null;
   revisions: PlanRevision[];
   messages: ChatMessageRecord[];
+  runtime_mode?: "live_backend" | "offline_fallback";
 }
 
 export interface ChatResponse {

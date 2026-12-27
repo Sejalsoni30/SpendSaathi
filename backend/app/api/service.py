@@ -43,11 +43,39 @@ def compute_plan_diff(
     prev_selected = {c["id"]: c for c in previous_plan["selected_creators"]}
     next_selected = {c["id"]: c for c in next_plan["selected_creators"]}
 
+    kept: list[dict[str, Any]] = []
+    reduced: list[dict[str, Any]] = []
+    expanded: list[dict[str, Any]] = []
+
+    for cid in sorted(set(prev_selected).intersection(set(next_selected))):
+        prev_c = prev_selected[cid]
+        next_c = next_selected[cid]
+        prev_alloc = int(prev_c["allocated_inr"])
+        next_alloc = int(next_c["allocated_inr"])
+        entry = {
+            "creator_id": cid,
+            "name": next_c["name"],
+            "allocated_before_inr": prev_alloc,
+            "allocated_after_inr": next_alloc,
+            "delta_inr": next_alloc - prev_alloc,
+            "tier_before": prev_c.get("allocation_label", "Dedicated video"),
+            "tier_after": next_c.get("allocation_label", "Dedicated video"),
+            "likely_views_before": int(prev_c["predicted_likely_views"]),
+            "likely_views_after": int(next_c["predicted_likely_views"]),
+        }
+        if next_alloc < prev_alloc:
+            reduced.append(entry)
+        elif next_alloc > prev_alloc:
+            expanded.append(entry)
+        else:
+            kept.append(entry)
+
     added = [
         {
             "creator_id": cid,
             "name": next_selected[cid]["name"],
             "allocated_inr": next_selected[cid]["allocated_inr"],
+            "tier_after": next_selected[cid].get("allocation_label", "Dedicated video"),
             "predicted_likely_views": next_selected[cid]["predicted_likely_views"],
         }
         for cid in sorted(set(next_selected) - set(prev_selected))
@@ -57,6 +85,7 @@ def compute_plan_diff(
             "creator_id": cid,
             "name": prev_selected[cid]["name"],
             "allocated_inr": prev_selected[cid]["allocated_inr"],
+            "tier_before": prev_selected[cid].get("allocation_label", "Dedicated video"),
             "predicted_likely_views": prev_selected[cid]["predicted_likely_views"],
         }
         for cid in sorted(set(prev_selected) - set(next_selected))
@@ -81,6 +110,9 @@ def compute_plan_diff(
         ),
         "creators_before_count": len(prev_selected),
         "creators_after_count": len(next_selected),
+        "kept_creators": kept,
+        "reduced_creators": reduced,
+        "expanded_creators": expanded,
         "added_creators": added,
         "dropped_creators": dropped,
     }
@@ -457,6 +489,19 @@ def handle_plan_chat(
             assert updated is not None
             diff = updated["diff"]
             mutated = True
+            kept_str = (
+                ", ".join(c["name"] for c in diff["kept_creators"])
+                if diff and diff["kept_creators"]
+                else "none"
+            )
+            reduced_str = (
+                ", ".join(
+                    f"{c['name']} ({format_inr(c['allocated_before_inr'])} → {format_inr(c['allocated_after_inr'])})"
+                    for c in diff["reduced_creators"]
+                )
+                if diff and diff["reduced_creators"]
+                else "none"
+            )
             added_str = (
                 ", ".join(c["name"] for c in diff["added_creators"])
                 if diff and diff["added_creators"]
@@ -473,7 +518,7 @@ def handle_plan_chat(
                 f"{format_inr(diff['allocated_spend_before_inr'])} → "
                 f"{format_inr(diff['allocated_spend_after_inr'])}, likely views "
                 f"{diff['likely_views_before']:,} → {diff['likely_views_after']:,}. "
-                f"Added: {added_str}; Dropped: {dropped_str}."
+                f"Kept: {kept_str}. Reduced: {reduced_str}. Added: {added_str}. Dropped: {dropped_str}."
             )
         except OptimisationError as exc:
             reply_text = f"Could not apply that change because constraints became infeasible: {exc}"
@@ -550,6 +595,23 @@ def approve_plan_record(
     approved = get_plan_record(settings.db_path, plan_id)
     assert approved is not None
     return approved
+
+
+def reset_demo_workspace(settings: Settings) -> dict[str, Any]:
+    """Reset saved plans/chats and ensure deterministic demo creators and model are ready."""
+    ensure_model_ready(settings.db_path)
+    with db_session(settings.db_path) as conn:
+        conn.execute("DELETE FROM plan_messages;")
+        conn.execute("DELETE FROM plan_revisions;")
+        conn.execute("DELETE FROM plans;")
+        creator_count = int(conn.execute("SELECT COUNT(*) FROM creators;").fetchone()[0])
+
+    return {
+        "status": "reset",
+        "creators": creator_count,
+        "data_label": DEMO_DATA_LABEL,
+        "fee_label": FEE_ESTIMATE_LABEL,
+    }
 
 
 def export_plan_csv(plan_record: dict[str, Any]) -> str:

@@ -62,6 +62,7 @@ def test_full_keyless_demo_walkthrough(tmp_path: Path, monkeypatch) -> None:
         assert plan["actual_rising_share_pct"] >= 0.25
         assert len(plan["tradeoffs"]) >= 2
         assert len(plan["risks_to_plan"]) >= 3
+        assert len(plan["creator_checkpoints"]) == len(plan["selected_creators"])
 
         # 3. Chat Q&A: Why not Aarav Gadgets Hindi?
         why_resp = client.post(
@@ -80,9 +81,17 @@ def test_full_keyless_demo_walkthrough(tmp_path: Path, monkeypatch) -> None:
         assert cut_resp.status_code == 200
         cut_json = cut_resp.json()
         assert cut_json["mutated"] is True
-        assert cut_json["diff"]["budget_before_inr"] == 1_000_000
-        assert cut_json["diff"]["budget_after_inr"] == 600_000
+        diff = cut_json["diff"]
+        assert diff["budget_before_inr"] == 1_000_000
+        assert diff["budget_after_inr"] == 600_000
+        assert diff["budget_delta_inr"] == -400_000
+        assert len(diff["kept_creators"]) >= 1
+        assert len(diff["reduced_creators"]) >= 1
+        assert len(diff["dropped_creators"]) >= 1
         assert cut_json["plan_record"]["plan"]["spend_plus_reserve_inr"] <= 600_000
+        assert len(cut_json["plan_record"]["plan"]["creator_checkpoints"]) == len(
+            cut_json["plan_record"]["plan"]["selected_creators"]
+        )
 
         # 5. Creator Detail + Compare + Accuracy
         creators_res = client.get("/api/creators").json()
@@ -114,5 +123,38 @@ def test_full_keyless_demo_walkthrough(tmp_path: Path, monkeypatch) -> None:
         assert all(r["plan_status"] == "approved" for r in rows)
         assert all(r["data_source"] == "Demo data" for r in rows)
         assert all(r["fee_label"] == "estimate" for r in rows)
+
+        # 8. Reset demo clears saved plans while keeping creators & model intact
+        reset_res = client.post("/api/demo/reset")
+        assert reset_res.status_code == 200
+        assert reset_res.json()["status"] == "reset"
+        assert reset_res.json()["creators"] == 18
+        assert client.get("/api/plans").json()["plans"] == []
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_offline_llm_failure_falls_back_gracefully(tmp_path: Path) -> None:
+    """When LLM_API_KEY is configured but unreachable/offline, deterministic fallback succeeds."""
+    broken_llm_settings = Settings(
+        demo_mode=True,
+        db_path=tmp_path / "llm_offline_fallback.db",
+        llm_provider="openai_compatible",
+        llm_api_key="invalid-non-secret-test-value",
+        llm_base_url="http://127.0.0.1:9/v1",
+        llm_model="gpt-4o-mini",
+        youtube_api_key=None,
+        youtube_api_terms_ack=False,
+    )
+    app.dependency_overrides[settings_dep] = lambda: broken_llm_settings
+    client = TestClient(app)
+    try:
+        res = client.post(
+            "/api/plans",
+            json={"goal_text": "Launch flagship 5G smartphone in Hinglish with ₹10,00,000 budget"},
+        )
+        assert res.status_code == 200
+        assert res.json()["parsed_goal"]["parser_mode"] == "deterministic_demo"
+        assert res.json()["plan"]["budget_inr"] == 1_000_000
     finally:
         app.dependency_overrides.clear()

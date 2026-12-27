@@ -1,60 +1,82 @@
 # SpendSaathi
 
-An auditable creator-sponsorship planning co-pilot for Indian tech YouTube campaigns. Turn a one- or two-sentence campaign goal and INR budget (e.g. `₹10,00,000`) into a constrained creator mix with Low / Likely / High view forecasts, opportunity-cost trade-offs, conversational editing with before/after diffs, ASCI advertising-disclosure reminders, and CSV export.
+An auditable creator-sponsorship planning co-pilot for Indian tech YouTube campaigns. Turn a one- or two-sentence campaign goal and INR budget (for example, `₹10,00,000`) into a constrained creator allocation plan with **Low / Likely / High** view predictions, `"Why not this creator?"` counterfactuals, `"What Changed"` budget-cut diffs (`kept` / `reduced` / `dropped`), `"How We Know"` benchmark cards, per-creator `"What Could Prove Us Wrong"` checkpoints, **offline fallback**, and **ASCI advertising-disclosure** enforcement.
 
 ---
 
-## Core Guardrails & Product Principles
+## Problem
 
-- **No LLM-invented numbers:** Any optional backend LLM (`LLM_API_KEY`) only assists with qualitative intent interpretation and narrative wording. Every view forecast, CPV, fee, constraint check, and before/after diff comes strictly from **SQLite data**, the **LightGBM quantile model**, or the **PuLP MILP optimiser**.
-- **Keyless Demo Mode by default:** Works out-of-the-box without `LLM_API_KEY` or `YOUTUBE_API_KEY` using deterministic synthetic Indian tech YouTube creators (`Demo data`) and planning fee `estimate`s.
-- **Strict claims boundary:** SpendSaathi forecasts views and engagement ranges only. It **does not claim** product sales, conversions, ROI, or certain fraud detection (engagement mismatches are flagged strictly as signals for manual review).
-- **YouTube API Terms compliance gate:** Before storing or training on real YouTube API data, [docs/YOUTUBE_API_TERMS.md](docs/YOUTUBE_API_TERMS.md) and `YouTubeCollector` inspect and report three policy conflicts (30-day metadata storage cap under Developer Policies III.E.4, derived-metric restrictions, and `videoTrainability` default `None`).
-- **ASCI disclosure enforcement:** Plan approval requires acknowledging the Advertising Standards Council of India (ASCI) YouTube sponsorship checklist (`#Ad` / `#Sponsored`, 10-second verbal mention, on-screen overlay, first two lines of description).
-
----
-
-## Tech Stack
-
-- **Frontend:** Next.js 15 (App Router), TypeScript, Tailwind CSS (responsive, light & dark modes, Indian Rupee `en-IN` formatting)
-- **Backend:** FastAPI, Pydantic, SQLite (`sqlite3`)
-- **ML Forecasting:** LightGBM quantile regressors (`P10` low, `P50` likely, `P90` high) using strictly past-only features on a chronological split
-- **Optimiser:** PuLP MILP (`PULP_CBC_CMD`) enforcing creator caps, reserve buffer (`spend + reserve <= budget`), rising-creator minimum share, and creator lock/remove constraints
+Brands pay creators upfront before knowing whether sponsored content will work:
+- **Follower counts mislead** — large legacy channels can mask cooling view trends and high sponsor fatigue.
+- **Trends expire** — trailing averages react too slowly when momentum fades or topic fit shifts.
+- **Numbers may be uneven** — occasional viral or giveaway view spikes often have shallow comment/like depth.
+- **Rising creators are missed** — smaller Indian tech channels with fast-rising view trajectories deliver stronger cost-per-view (`CPV`) than bloated mega-channels.
 
 ---
 
-## Repository Layout
+## Core Guardrails
 
-```text
-SpendSaathi/
-├── SPEC.md                     # Saved project brief & step-by-step specification
-├── README.md                   # Setup guide, architecture, accuracy & limitations
-├── .env.example                # Backend-only env template (no real keys)
-├── .gitignore
-├── docs/
-│   ├── DEMO_SCRIPT.md          # 3-minute live walkthrough script
-│   └── YOUTUBE_API_TERMS.md    # YouTube API Terms conflict review
-├── scripts/
-│   └── check_secrets.py        # Staged-file secret scanner
-├── backend/
-│   ├── requirements.txt
-│   ├── pyproject.toml
-│   ├── artifacts/
-│   │   └── model_metrics.json  # Saved chronological time-split evaluation metrics
-│   ├── app/
-│   │   ├── config.py
-│   │   ├── data/               # schema, deterministic demo dataset, YouTube collector
-│   │   ├── ml/                 # past-only feature engineering & LightGBM predictor
-│   │   ├── optimiser/          # PuLP MILP budget allocator
-│   │   ├── llm/                # goal parser, narrative builder, conversational Q&A & ASCI
-│   │   └── api/                # FastAPI endpoints & CSV export
-│   └── tests/                  # Pytest unit & end-to-end integration tests
-└── frontend/
-    ├── package.json
-    ├── src/app/                # Home (/), Plan Workspace (/plans/[id]), Creator Detail (/creators/[id]), Compare (/compare), Accuracy (/accuracy)
-    ├── src/components/         # Navbar, Theme toggle, Chat & ASCI approval panel, SVG trend chart
-    └── tests/                  # Frontend INR formatting tests
+- **No LLM-invented numbers:** Any optional backend LLM (`LLM_API_KEY`) only interprets qualitative goal intent and formats wording. All view predictions, CPVs, fee allocations, diffs, and constraint checks come strictly from **SQLite**, **LightGBM**, and **PuLP**.
+- **Keyless Demo Mode & Offline Fallback:** Works out-of-the-box without `LLM_API_KEY` or `YOUTUBE_API_KEY`. Even if the backend or internet goes offline, the frontend automatically switches to a deterministic client-side branch-and-bound fallback backed by a pre-exported real LightGBM snapshot ([offlineDemoSnapshot.json](frontend/src/data/offlineDemoSnapshot.json)) and template explanations.
+- **Explicit labels & claims boundary:** All synthetic records are labeled **`Demo data`**, all creator fees are labeled **`estimate`**s, and SpendSaathi **never claims** sales, conversions, ROI, or certain fraud detection.
+- **YouTube API Terms Compliance Gate:** Live YouTube Data API v3 persistence (>30 days), derived-metric storage, and ML training (`videoTrainability` default `None`) are blocked until policy conflicts are resolved ([docs/YOUTUBE_API_TERMS.md](docs/YOUTUBE_API_TERMS.md)).
+- **ASCI Advertising-Disclosure Reminder:** Final approval requires acknowledging the Advertising Standards Council of India (ASCI) YouTube sponsorship checklist (`#Ad` / `#Sponsored`, 10-second verbal mention, on-screen overlay, first 2 lines of description).
+
+---
+
+## Screenshots
+
+### Home & One-Click `"Load example campaign"`
+![SpendSaathi Home Screen](docs/screenshots/home.png)
+
+### Plan Workspace: `"What Changed"` (`₹10,00,000 → ₹6,00,000`), Chat Q&A, and ASCI Approval
+![SpendSaathi Plan Workspace](docs/screenshots/plan-workspace.png)
+
+### `"How We Know"` & `"What Could Prove Us Wrong"` Per-Creator Checkpoints
+![SpendSaathi Evidence and Checkpoints](docs/screenshots/plan-evidence.png)
+
+### Creator Detail (Trajectory & Caution Notes)
+![SpendSaathi Creator Detail](docs/screenshots/creator-detail.png)
+
+### Compare Indian Tech YouTube Creators
+![SpendSaathi Compare Creators](docs/screenshots/compare.png)
+
+### Model Accuracy vs. 10-Video Median & YouTube API Terms Gate
+![SpendSaathi Model Accuracy and Terms](docs/screenshots/accuracy.png)
+
+---
+
+## Architecture
+
+```mermaid
+flowchart TD
+    User["Campaign Manager (Browser)"] -->|"1-2 sentence goal / Load example / Chat / Cut budget"| NextUI["Next.js 15 + TypeScript + Tailwind UI"]
+
+    NextUI -->|"REST JSON + CSV (online)"| FastAPI["FastAPI Backend (backend/app/api)"]
+    NextUI -->|"Automatic fallback (offline / no backend)"| OfflineEngine["Client Offline Fallback (offlineFallback.ts + offlineDemoSnapshot.json)"]
+
+    FastAPI --> GoalLLM["Goal & Chat Interpreter (backend-only optional LLM + deterministic fallback)"]
+    FastAPI --> DB["SQLite (creators, videos, model_runs, plans, revisions, messages)"]
+    FastAPI --> LGBM["LightGBM Quantile Models (P10 Low / P50 Likely / P90 High, past-only features)"]
+    FastAPI --> PuLP["PuLP MILP Optimiser (CBC solver: Dedicated vs Reduced 60s Integration, caps, reserve, rising share)"]
+
+    LGBM -->|"Trained on chronological split"| DB
+    PuLP -->|"Reads creator forecasts & fees"| DB
+    YT["Terms-Gated YouTube Data API v3 Collector"] -.->|"Blocked by default until 3 terms conflicts resolved"| DB
 ```
+
+---
+
+## What We Built vs. Which Libraries & APIs We Used
+
+| Area | What We Built in SpendSaathi | Libraries & External APIs Used |
+| --- | --- | --- |
+| **Data & Compliance Gate** | Relational SQLite schema (`creators`, `videos`, `model_runs`, `creator_predictions`, `plans`, `plan_revisions`, `plan_messages`), deterministic 18-creator / 592-video Indian tech YouTube demo seed (`Demo data`, `estimate` fees), and terms-conflict blocker | Python `sqlite3`, `numpy`, `httpx`; **YouTube Data API v3** (`channels`, `playlistItems`, `videos`) & **YouTube Video Third-Party Trainability API** (`videoTrainability.get`) *(terms-gated)* |
+| **ML Forecasting** | Strictly past-only temporal feature pipeline (`trend_ratio_3_over_10`, `trend_slope_last_10`, `past_sponsored_effect`, engagement lags), chronological split evaluator, `median_last_10_videos` benchmark, cautious anomaly signals, and persisted `model_metrics.json` | `lightgbm` (`LGBMRegressor` quantile `0.10`/`0.50`/`0.90`), `scikit-learn` (MAE/RMSE/MAPE), `pandas`, `numpy` |
+| **Budget Optimiser** | Two-tier MILP formulation (`Dedicated 100%` vs `Reduced 60s Integration 60%`), hard `spend + reserve <= budget` enforcement, single-creator cap, rising-creator minimum spend share, lock/remove constraints, `"Why not this creator?"` counterfactuals, and per-creator checkpoints | `pulp` (`PULP_CBC_CMD` MILP solver) |
+| **Backend API & Conversational Engine** | FastAPI routes (`/api/plans`, `/chat`, `/approve`, `/export.csv`, `/api/demo/reset`, `/api/creators`, `/api/accuracy`), Indian Rupee parser (`₹10,00,000`, `6 lakh`, `1.2 cr`), `kept` / `reduced` / `dropped` / `added` diff tracker, and ASCI disclosure checklist | `fastapi`, `uvicorn`, `pydantic`, `python-dotenv`, `httpx` (optional backend-only OpenAI-compatible chat completions endpoint when `LLM_API_KEY` is set) |
+| **Web Frontend & Offline Fallback** | 5 responsive App Router screens with custom SVG Rupee-signal logo & favicon, light/dark theme, Indian `en-IN` formatting, `Load example campaign`, `What Changed`, `How We Know`, interactive per-creator checkpoints, `Reset Demo`, and client-side exact branch-and-bound offline fallback | `next` (App Router), `react`, `typescript`, `tailwindcss`, `lucide-react` |
+| **Verification & Security** | Staged-file secret scanner (`check_secrets.py`), 21 pytest unit/integration tests, 3 frontend Node tests, and dual-server keyless smoke check (`smoke_live_demo.py`) | `pytest`, `ruff`, `eslint`, Node built-in test runner (`node --test`) |
 
 ---
 
@@ -64,40 +86,40 @@ SpendSaathi/
 - Python **3.12+**
 - Node.js **22+** (or 20+ with npm)
 
-### 1. Clone and configure environment (optional)
+### 1. Clone & Optional Environment File
 ```powershell
 git clone https://github.com/Sejalsoni30/SpendSaathi.git
 cd SpendSaathi
-# Optional: copy .env.example to .env (defaults work out-of-the-box with zero keys)
+# Optional: copy .env.example to .env (defaults work out-of-the-box with zero API keys)
 Copy-Item .env.example .env
 ```
 
-### 2. Backend setup & start (FastAPI on port `8000`)
+### 2. Start Backend (FastAPI on `http://localhost:8000`)
 ```powershell
 python -m venv backend\.venv
 backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
 
-# Run backend API (auto-seeds SQLite Demo data and trains LightGBM on first request)
 $env:PYTHONPATH = "backend"
+$env:SPENDSAATHI_DEMO_MODE = "true"
 backend\.venv\Scripts\uvicorn.exe app.api.main:app --reload --port 8000
 ```
-*(macOS/Linux: `source backend/.venv/bin/activate && PYTHONPATH=backend uvicorn app.api.main:app --reload --port 8000`)*
+*(macOS/Linux: `source backend/.venv/bin/activate && PYTHONPATH=backend SPENDSAATHI_DEMO_MODE=true uvicorn app.api.main:app --reload --port 8000`)*
 
-### 3. Frontend setup & start (Next.js on port `3000`)
+### 3. Start Frontend (Next.js on `http://localhost:3000`)
 ```powershell
 cd frontend
 npm install
 npm run dev
 ```
-Open **`http://localhost:3000`** in your browser.
+Open **`http://localhost:3000`**, click **`Load example campaign`**, test **`Why not Aarav Gadgets Hindi?`**, click **`Cut budget to ₹6,00,000`** to inspect **`What Changed`**, and review **`How We Know`** and **`What Could Prove Us Wrong`**.
 
-### 4. Running all tests & checks
+### 4. Run All Verification Suites
 ```powershell
-# Backend lint + full test suite
+# Backend lint + tests (21 tests)
 backend\.venv\Scripts\ruff.exe check backend scripts
 backend\.venv\Scripts\pytest.exe backend\tests -v
 
-# Frontend tests, typecheck, lint, production build
+# Frontend unit tests, typecheck, ESLint, production build
 cd frontend
 npm run test
 npm run typecheck
@@ -109,7 +131,7 @@ npm run build
 
 ## Model Benchmark Summary (Real Saved Metrics)
 
-Evaluated chronologically on synthetic Indian tech YouTube creator timelines (`backend/artifacts/model_metrics.json`, cutoff `2026-10-12T12:00:00Z`, `308` training videos, `105` held-out test videos, strictly past-only rolling features):
+Evaluated chronologically on synthetic Indian tech YouTube timelines ([model_metrics.json](backend/artifacts/model_metrics.json), cutoff `2026-10-12T12:00:00Z`, `308` train rows, `105` test rows, strictly past-only features):
 
 | Metric | LightGBM (`P50` Likely) | Baseline (`Median Last 10 Videos`) |
 | --- | ---: | ---: |
@@ -120,16 +142,16 @@ Evaluated chronologically on synthetic Indian tech YouTube creator timelines (`b
 
 ---
 
-## Honest Limitations
+## Limitations
 
-1. **Synthetic Demo Data & Fee Estimates:** The 18 channels and ~590+ chronological video records are deterministic synthetic data (`Demo data`) designed to demonstrate real planning failure modes (stagnant mega-channels, view-vs-engagement mismatches, and rising creators). Creator sponsorship prices are planning `estimate`s rather than live negotiated quotes.
-2. **Real YouTube Ingestion Is Policy-Gated:** Live YouTube Data API v3 persistence for >30 days, derived-metric storage, and ML model training on creator videos without `videoTrainability` opt-in conflict with YouTube API Services Developer Policies ([docs/YOUTUBE_API_TERMS.md](docs/YOUTUBE_API_TERMS.md)). SpendSaathi blocks live storage/training by default until those conflicts are resolved.
-3. **Quantile Interval Calibration & Spike Variance:** In small-sample time series (`~32–35` uploads per channel), empirical P10–P90 coverage on held-out videos is `62.86%` (narrower than a theoretical 80%), and rare viral spikes raise RMSE (`96.8K` vs `95.1K` baseline) even though MAE and MAPE improve.
-4. **No Attribution, Sales, or Fraud Proof:** Views and engagement predictions do not translate automatically into product sales, link clicks, or financial ROI. Low engagement-to-view flags indicate patterns to inspect manually, never definitive proof of fake traffic.
-5. **Single-Video Deliverable Granularity:** The MILP formulation currently models up to one sponsored integration per selected creator per plan (`x_i in {0, 1}`) rather than multi-video retainers or YouTube Shorts bundles.
+1. **Synthetic Demo Data & Fee Estimates:** The 18 channels and 592 video uploads are synthetic `Demo data`; creator pricing reflects planning `estimate`s rather than binding rate cards.
+2. **Policy-Gated Real YouTube Ingestion:** Live storage (>30 days), derived-metric persistence, and ML training on non-opted-in creator videos conflict with YouTube API Services policies ([docs/YOUTUBE_API_TERMS.md](docs/YOUTUBE_API_TERMS.md)) and remain gated off by default.
+3. **Interval Calibration & Spike Variance:** On ~30–35 uploads per channel, empirical P10–P90 coverage is `62.86%` (narrower than a nominal 80% interval), and viral outlier spikes raise RMSE (`96.8K` vs `95.1K`).
+4. **No Sales, ROI, or Fraud Certainty Claims:** Forecasts estimate views and engagement only. Anomaly flags highlight engagement-to-view mismatches for manual inspection, never certain fraud proof.
+5. **Two-Format Granularity:** Each creator is modeled as either a `Dedicated video (100%)` or a `60s Integration (60%)` rather than multi-month retainer bundles.
 
 ---
 
 ## Demo Walkthrough
 
-See [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) for the complete **3-minute timed demo script**.
+See [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) for the **3-minute timed demo script**.

@@ -158,43 +158,105 @@ def _validate_constraints(
                 f"Locked creator {c['name']} (estimated fee ₹{fee:,}) exceeds "
                 f"single-creator cap ₹{creator_cap_inr:,} ({round(constraints.max_creator_share_pct * 100)}% of budget)."
             )
-        locked_total += fee
+        locked_total += round(fee * 0.60 / 1000) * 1000
 
     if locked_total > investable_inr:
         raise OptimisationError(
-            f"Locked creator fees (₹{locked_total:,}) exceed investable budget "
+            f"Locked creator minimum fees (₹{locked_total:,}) exceed investable budget "
             f"₹{investable_inr:,} after ₹{reserve_inr:,} reserve."
         )
 
     return reserve_inr, investable_inr, creator_cap_inr
 
 
+def _build_creator_checkpoint(creator: dict[str, Any]) -> dict[str, Any]:
+    """Build a concrete pre-booking & early-signal checkpoint for one backed creator."""
+    min_views = int(creator["predicted_low_views"])
+    likely_views = int(creator["predicted_likely_views"])
+    min_eng_pct = round(float(creator["predicted_engagement_rate"]) * 0.70 * 100, 2)
+    is_reduced = creator.get("allocation_tier") == "integration_reduced"
+
+    if creator["risk_flags"]:
+        risk_level = "elevated"
+        title = "Verify engagement authenticity & sponsor spacing"
+        pre_check = (
+            f"{creator['risk_flags'][0]} Inspect comments on last 3 uploads before deposit."
+        )
+    elif creator["is_rising"]:
+        risk_level = "moderate"
+        title = "Confirm sustained rising momentum"
+        pre_check = (
+            "Verify recent view growth spans >=3 topics rather than a single viral upload, "
+            "and lock clear deliverable timing."
+        )
+    elif is_reduced:
+        risk_level = "moderate"
+        title = "Confirm 60s integration placement & hook"
+        pre_check = (
+            "Reduced from full dedicated video to 60s integration (60% fee estimate); "
+            "ensure integration sits in the first 3 minutes."
+        )
+    else:
+        risk_level = "standard"
+        title = "Confirm topic fit & sponsored retention"
+        pre_check = (
+            f"Match deliverable angle to creator's top-performing format ({creator['niche'].replace('_', ' ')}) "
+            f"and avoid heavy back-to-back sponsor weeks."
+        )
+
+    return {
+        "creator_id": int(creator["id"]),
+        "creator_name": creator["name"],
+        "format_tier": creator.get("allocation_tier", "dedicated"),
+        "risk_level": risk_level,
+        "checkpoint_title": title,
+        "pre_booking_check": pre_check,
+        "early_signal_to_watch": (
+            f"Plan assumption weakens if 7-day views fall below P10 floor ({min_views:,} views vs. "
+            f"{likely_views:,} likely) or engagement drops below {min_eng_pct:.2f}%."
+        ),
+    }
+
+
 def optimise_budget(
     candidates: list[dict[str, Any]],
     constraints: OptimisationConstraints,
 ) -> dict[str, Any]:
-    """Solve creator selection & spend allocation using PuLP MILP."""
+    """Solve creator selection & spend allocation (Dedicated vs Reduced Integration) using PuLP."""
     reserve_inr, investable_inr, creator_cap_inr = _validate_constraints(candidates, constraints)
 
     prob = pulp.LpProblem("SpendSaathi_Creator_Allocation", pulp.LpMaximize)
 
-    x_vars: dict[int, pulp.LpVariable] = {}
+    z_full: dict[int, pulp.LpVariable] = {}
+    z_lite: dict[int, pulp.LpVariable] = {}
+    full_fees: dict[int, int] = {}
+    lite_fees: dict[int, int] = {}
     utilities: dict[int, float] = {}
     fit_info: dict[int, tuple[float, list[str]]] = {}
 
     for c in candidates:
         cid = int(c["id"])
-        x_vars[cid] = prob.add_variable(f"select_{cid}", cat=pulp.LpBinary)
+        fee = int(c["estimated_fee_inr"])
+        full_fees[cid] = fee
+        lite_fees[cid] = max(10_000, round(fee * 0.60 / 1000) * 1000)
+        z_full[cid] = prob.add_variable(f"full_{cid}", cat=pulp.LpBinary)
+        z_lite[cid] = prob.add_variable(f"lite_{cid}", cat=pulp.LpBinary)
+        prob += z_full[cid] + z_lite[cid] <= 1, f"SingleFormat_{cid}"
         util, fit_mult, fit_reasons = _creator_utility(c, constraints)
         utilities[cid] = util
         fit_info[cid] = (fit_mult, fit_reasons)
 
-    # Objective: maximize total risk-adjusted goal-aligned views & engagement utility
-    prob += pulp.lpSum(utilities[c["id"]] * x_vars[c["id"]] for c in candidates)
+    # Objective: Dedicated (1.0x utility) preferred over Reduced 60s Integration (0.57x utility for 0.60x fee)
+    # so budget cuts gracefully downgrade some creators to Integration while preserving reach.
+    prob += pulp.lpSum(
+        utilities[c["id"]] * (z_full[c["id"]] + 0.57 * z_lite[c["id"]])
+        for c in candidates
+    )
 
     # 1. Total spend + reserve <= budget (equivalently total spend <= investable_inr)
     total_spend_expr = pulp.lpSum(
-        int(c["estimated_fee_inr"]) * x_vars[c["id"]] for c in candidates
+        full_fees[c["id"]] * z_full[c["id"]] + lite_fees[c["id"]] * z_lite[c["id"]]
+        for c in candidates
     )
     prob += total_spend_expr <= investable_inr, "Budget_Minus_Reserve_Cap"
 
@@ -203,21 +265,19 @@ def optimise_budget(
     locked_set = set(constraints.locked_creator_ids)
     for c in candidates:
         cid = int(c["id"])
-        fee = int(c["estimated_fee_inr"])
-        if cid in removed_set:
-            prob += x_vars[cid] == 0, f"Removed_{cid}"
-        elif fee > creator_cap_inr:
-            prob += x_vars[cid] == 0, f"CreatorCap_{cid}"
+        fee = full_fees[cid]
+        if cid in removed_set or fee > creator_cap_inr:
+            prob += z_full[cid] == 0, f"IneligibleFull_{cid}"
+            prob += z_lite[cid] == 0, f"IneligibleLite_{cid}"
         if cid in locked_set:
-            prob += x_vars[cid] == 1, f"Locked_{cid}"
+            prob += z_full[cid] + z_lite[cid] == 1, f"Locked_{cid}"
 
-    # 3. Rising-creator share constraint: sum(rising fees) >= min_rising_share * sum(all fees)
+    # 3. Rising-creator share constraint: sum(rising spend) >= min_rising_share * sum(all spend)
     r = constraints.min_rising_share_pct
     if r > 0.0:
         rising_lhs = pulp.lpSum(
             ((1.0 - r) if c["is_rising"] else (-r))
-            * int(c["estimated_fee_inr"])
-            * x_vars[c["id"]]
+            * (full_fees[c["id"]] * z_full[c["id"]] + lite_fees[c["id"]] * z_lite[c["id"]])
             for c in candidates
         )
         prob += rising_lhs >= 0, "Rising_Creator_Minimum_Share"
@@ -234,7 +294,16 @@ def optimise_budget(
     excluded: list[dict[str, Any]] = []
     for c in candidates:
         cid = int(c["id"])
-        chosen = round(float(pulp.value(x_vars[cid]) or 0.0)) == 1
+        picked_full = round(float(pulp.value(z_full[cid]) or 0.0)) == 1
+        picked_lite = round(float(pulp.value(z_lite[cid]) or 0.0)) == 1
+        chosen = picked_full or picked_lite
+        tier = "dedicated" if picked_full else ("integration_reduced" if picked_lite else "none")
+        alloc = full_fees[cid] if picked_full else (lite_fees[cid] if picked_lite else 0)
+        view_scale = 1.0 if picked_full else (0.58 if picked_lite else 1.0)
+
+        low_v = round(int(c["predicted_low_views"]) * view_scale)
+        likely_v = round(int(c["predicted_likely_views"]) * view_scale)
+        high_v = round(int(c["predicted_high_views"]) * view_scale)
         fit_mult, fit_reasons = fit_info[cid]
         enriched = {
             **c,
@@ -243,10 +312,18 @@ def optimise_budget(
             "goal_fit_reasons": fit_reasons,
             "is_locked": cid in locked_set,
             "is_removed": cid in removed_set,
-            "allocated_inr": int(c["estimated_fee_inr"]) if chosen else 0,
-            "expected_engagements": round(
-                c["predicted_likely_views"] * c["predicted_engagement_rate"]
+            "allocation_tier": tier,
+            "allocation_label": (
+                "Dedicated video"
+                if picked_full
+                else ("60s Integration (reduced)" if picked_lite else "Unselected")
             ),
+            "allocated_inr": alloc,
+            "predicted_low_views": low_v,
+            "predicted_likely_views": likely_v,
+            "predicted_high_views": high_v,
+            "cpv_likely_inr": round(alloc / max(1, likely_v), 2) if chosen else c["cpv_likely_inr"],
+            "expected_engagements": round(likely_v * c["predicted_engagement_rate"]),
         }
         if chosen:
             selected.append(enriched)
@@ -347,7 +424,7 @@ def optimise_budget(
             f"Skipped {alt['name']} ({alt['subscribers']:,} subs, ₹{alt['estimated_fee_inr']:,} est.): {alt['reasons'][0]}"
         )
 
-    # What could prove the plan wrong (model & data assumptions)
+    # What could prove the plan wrong (overall assumptions + per-creator checkpoint)
     risks_to_plan: list[str] = [
         (
             f"Downside scenario: if backed creators hit P10 outcomes simultaneously, total views could "
@@ -359,6 +436,8 @@ def optimise_budget(
     flagged_selected = [s for s in selected if s["risk_flags"]]
     for s in flagged_selected[:2]:
         risks_to_plan.append(f"{s['name']}: {s['risk_flags'][0]}")
+
+    creator_checkpoints = [_build_creator_checkpoint(s) for s in selected]
 
     return {
         "budget_inr": constraints.budget_inr,
@@ -381,6 +460,7 @@ def optimise_budget(
         "excluded_creators": excluded_reasons,
         "tradeoffs": tradeoffs,
         "risks_to_plan": risks_to_plan,
+        "creator_checkpoints": creator_checkpoints,
         "data_label": "Demo data",
         "fee_label": "estimate",
         "solver": "PuLP CBC MILP",

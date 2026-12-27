@@ -14,12 +14,16 @@ import {
   Sparkles,
   Trash2,
   Unlock,
+  WifiOff,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ErrorBanner, LoadingSkeleton } from "@/components/StatusViews";
+import { HowWeKnowPanel } from "@/components/HowWeKnowPanel";
 import { PlanChatAndApprovalPanel } from "@/components/PlanChatPanel";
+import { ProveWrongCard } from "@/components/ProveWrongCard";
+import { ErrorBanner, LoadingSkeleton } from "@/components/StatusViews";
 import { ViewRangeBar } from "@/components/ViewRangeBar";
-import { getPlan, getPlanCsvUrl, updatePlan } from "@/lib/api";
+import { WhatChangedPanel } from "@/components/WhatChangedPanel";
+import { downloadPlanCsv, getAccuracyReport, getPlan, updatePlan } from "@/lib/api";
 import {
   formatCompactViews,
   formatINR,
@@ -27,13 +31,14 @@ import {
   formatNiche,
   formatPercent,
 } from "@/lib/format";
-import type { PlanRecord } from "@/lib/types";
+import type { AccuracyReport, PlanRecord } from "@/lib/types";
 
 export default function PlanWorkspacePage() {
   const params = useParams<{ id: string }>();
   const planId = params.id;
 
   const [record, setRecord] = useState<PlanRecord | null>(null);
+  const [accuracy, setAccuracy] = useState<AccuracyReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,8 +61,9 @@ export default function PlanWorkspacePage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await getPlan(planId);
+      const [data, accData] = await Promise.all([getPlan(planId), getAccuracyReport()]);
       setRecord(data);
+      setAccuracy(accData);
       syncDrafts(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load plan.");
@@ -70,9 +76,7 @@ export default function PlanWorkspacePage() {
     void load();
   }, [load]);
 
-  async function runPlanMutation(
-    body: Parameters<typeof updatePlan>[1]
-  ) {
+  async function runPlanMutation(body: Parameters<typeof updatePlan>[1]) {
     setUpdating(true);
     setActionError(null);
     try {
@@ -149,6 +153,17 @@ export default function PlanWorkspacePage() {
 
   return (
     <div className="space-y-6">
+      {record.runtime_mode === "offline_fallback" ? (
+        <div className="flex items-center gap-2.5 rounded-2xl border border-sky-300 bg-sky-50 px-4 py-3 text-xs text-sky-950 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200">
+          <WifiOff className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
+          <span>
+            <strong>Offline Demo Fallback Active:</strong> Backend or internet is unavailable, so
+            SpendSaathi is running deterministically on saved <strong>Demo data</strong> and
+            template explanations.
+          </span>
+        </div>
+      ) : null}
+
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -178,31 +193,51 @@ export default function PlanWorkspacePage() {
             Campaign Plan Workspace
           </h1>
           <p className="max-w-3xl text-sm text-slate-600 dark:text-slate-300">
-            Goal: <span className="font-medium text-slate-800 dark:text-slate-100">{record.goal_text}</span>
+            Goal:{" "}
+            <span className="font-medium text-slate-800 dark:text-slate-100">
+              {record.goal_text}
+            </span>
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {plan.budget_inr !== 600_000 ? (
+            <button
+              type="button"
+              disabled={updating}
+              onClick={() =>
+                void runPlanMutation({
+                  budget_inr: 600_000,
+                  instruction: "Cut the budget to ₹6,00,000",
+                })
+              }
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/70 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:bg-amber-950/60"
+            >
+              Cut budget to ₹6,00,000
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={updating}
+              onClick={() =>
+                void runPlanMutation({
+                  budget_inr: 1_000_000,
+                  instruction: "Restore budget to ₹10,00,000",
+                })
+              }
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            >
+              Restore ₹10,00,000
+            </button>
+          )}
           <button
             type="button"
-            disabled={updating}
-            onClick={() =>
-              void runPlanMutation({
-                budget_inr: 600_000,
-                instruction: "Cut the budget to ₹6,00,000",
-              })
-            }
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-          >
-            Test Cut to ₹6,00,000
-          </button>
-          <a
-            href={getPlanCsvUrl(record.plan_id)}
+            onClick={() => void downloadPlanCsv(record)}
             className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
           >
             <Download className="h-3.5 w-3.5" />
             Export CSV
-          </a>
+          </button>
         </div>
       </div>
 
@@ -266,7 +301,7 @@ export default function PlanWorkspacePage() {
         </div>
       </div>
 
-      {/* Narrative summary + Diff notification */}
+      {/* Narrative explanation */}
       <div className="rounded-2xl border border-brand-500/30 bg-brand-50/70 p-4 text-sm text-slate-800 dark:border-brand-500/30 dark:bg-brand-700/15 dark:text-slate-200">
         <div className="flex items-start gap-2.5">
           <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-brand-600 dark:text-brand-500" />
@@ -274,39 +309,8 @@ export default function PlanWorkspacePage() {
         </div>
       </div>
 
-      {record.diff ? (
-        <div className="rounded-2xl border border-sky-300 bg-sky-50 p-4 text-xs text-sky-950 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200">
-          <div className="font-semibold">Latest Change Diff</div>
-          <div className="mt-1 flex flex-wrap gap-4 font-mono tabular-nums">
-            <span>
-              Budget: {formatINR(record.diff.budget_before_inr)} →{" "}
-              {formatINR(record.diff.budget_after_inr)}
-            </span>
-            <span>
-              Spend: {formatINR(record.diff.allocated_spend_before_inr)} →{" "}
-              {formatINR(record.diff.allocated_spend_after_inr)}
-            </span>
-            <span>
-              Likely views: {formatCompactViews(record.diff.likely_views_before)} →{" "}
-              {formatCompactViews(record.diff.likely_views_after)}
-            </span>
-          </div>
-          {(record.diff.added_creators.length > 0 || record.diff.dropped_creators.length > 0) ? (
-            <div className="mt-1.5 flex flex-wrap gap-3">
-              {record.diff.added_creators.length > 0 ? (
-                <span className="text-emerald-700 dark:text-emerald-300">
-                  + Added: {record.diff.added_creators.map((c) => c.name).join(", ")}
-                </span>
-              ) : null}
-              {record.diff.dropped_creators.length > 0 ? (
-                <span className="text-rose-700 dark:text-rose-300">
-                  − Dropped: {record.diff.dropped_creators.map((c) => c.name).join(", ")}
-                </span>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
+      {/* Dedicated "What changed" panel */}
+      {record.diff ? <WhatChangedPanel diff={record.diff} /> : null}
 
       {actionError ? <ErrorBanner message={actionError} /> : null}
 
@@ -422,6 +426,11 @@ export default function PlanWorkspacePage() {
                           Rising Creator
                         </span>
                       ) : null}
+                      {c.allocation_tier === "integration_reduced" ? (
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                          60s Integration (Reduced)
+                        </span>
+                      ) : null}
                       {c.is_locked ? (
                         <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-800 dark:bg-sky-950 dark:text-sky-300">
                           Locked
@@ -438,7 +447,7 @@ export default function PlanWorkspacePage() {
                       {formatINR(c.allocated_inr ?? c.estimated_fee_inr)}
                     </div>
                     <div className="text-[11px] text-amber-700 dark:text-amber-400">
-                      Fee {c.fee_label}
+                      {c.allocation_label ?? "Dedicated video"} · {c.fee_label}
                     </div>
                   </div>
                 </div>
@@ -530,35 +539,29 @@ export default function PlanWorkspacePage() {
         </div>
       </section>
 
-      {/* What was given up & What could prove the plan wrong */}
-      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-          <h2 className="text-base font-bold text-slate-900 dark:text-white">
-            What Was Given Up (Trade-offs)
-          </h2>
-          <ul className="mt-3 space-y-2 text-sm text-slate-600 dark:text-slate-300">
-            {plan.tradeoffs.map((item) => (
-              <li key={item} className="flex items-start gap-2">
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-400" />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+      {/* "How we know" panel */}
+      <HowWeKnowPanel accuracy={accuracy} plan={plan} />
 
-        <div className="rounded-2xl border border-amber-300/70 bg-amber-50/60 p-5 dark:border-amber-800/60 dark:bg-amber-950/20">
-          <h2 className="text-base font-bold text-amber-950 dark:text-amber-200">
-            What Could Prove This Plan Wrong
-          </h2>
-          <ul className="mt-3 space-y-2 text-sm text-amber-900 dark:text-amber-200/90">
-            {plan.risks_to_plan.map((item) => (
-              <li key={item} className="flex items-start gap-2">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+      {/* "What could prove us wrong" card with per-creator checkpoints */}
+      <ProveWrongCard
+        planId={record.plan_id}
+        risksToPlan={plan.risks_to_plan}
+        checkpoints={plan.creator_checkpoints ?? []}
+      />
+
+      {/* What was given up */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <h2 className="text-base font-bold text-slate-900 dark:text-white">
+          What Was Given Up (Trade-offs)
+        </h2>
+        <ul className="mt-3 space-y-2 text-sm text-slate-600 dark:text-slate-300">
+          {plan.tradeoffs.map((item) => (
+            <li key={item} className="flex items-start gap-2">
+              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-400" />
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* Why not this creator? */}
@@ -592,7 +595,7 @@ export default function PlanWorkspacePage() {
                 <th className="py-2 pr-3">Fee (Est.)</th>
                 <th className="py-2 pr-3">Likely Views</th>
                 <th className="py-2 pr-3">CPV</th>
-                <th className="py-2 pr-3">Reason & Swap Trade-off</th>
+                <th className="py-2 pr-3">Reason &amp; Swap Trade-off</th>
                 <th className="py-2 text-right">Action</th>
               </tr>
             </thead>
