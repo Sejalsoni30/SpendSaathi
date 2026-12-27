@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, GitCompare, Home, Menu, Moon, Sparkles, Sun, X } from "lucide-react";
+import { BarChart3, GitCompare, Home, Menu, Moon, Sun, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { BrandLogo } from "@/components/BrandLogo";
 
 const NAV_ITEMS = [
   { href: "/", label: "Home", icon: Home },
@@ -36,9 +37,7 @@ export function Navbar() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-3">
           <Link href="/" className="flex items-center gap-2.5 font-bold tracking-tight text-slate-900 dark:text-white">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white shadow-sm">
-              <Sparkles className="h-5 w-5" />
-            </span>
+            <BrandLogo className="h-9 w-9 shrink-0 drop-shadow-sm" />
             <span className="text-lg">SpendSaathi</span>
           </Link>
           <span className="hidden sm:inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-300">
