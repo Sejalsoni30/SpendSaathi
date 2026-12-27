@@ -32,6 +32,7 @@ frontend/out/
 frontend/dist/
 frontend/build/
 frontend/.vercel/
+frontend/next-env.d.ts
 *.tsbuildinfo
 npm-debug.log*
 
