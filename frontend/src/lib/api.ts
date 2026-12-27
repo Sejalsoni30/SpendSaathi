@@ -1,5 +1,6 @@
 import type {
   AccuracyReport,
+  ChatResponse,
   CreatorDetailResponse,
   CreatorPredictionItem,
   PlanRecord,
@@ -108,4 +109,24 @@ export async function getAccuracyReport(): Promise<AccuracyReport> {
 
 export async function getYouTubeTermsReport(): Promise<YouTubeTermsReport> {
   return requestJson("/api/compliance/youtube-terms");
+}
+
+export async function sendPlanChat(
+  planId: string,
+  message: string
+): Promise<ChatResponse> {
+  return requestJson<ChatResponse>(`/api/plans/${encodeURIComponent(planId)}/chat`, {
+    method: "POST",
+    body: JSON.stringify({ message }),
+  });
+}
+
+export async function approvePlan(
+  planId: string,
+  body: { approved_by: string; asci_acknowledged: boolean; note?: string }
+): Promise<PlanRecord> {
+  return requestJson<PlanRecord>(`/api/plans/${encodeURIComponent(planId)}/approve`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
 }

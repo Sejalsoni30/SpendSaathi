@@ -107,6 +107,28 @@ export interface PlanRevision {
   diff: PlanDiff | null;
 }
 
+export interface AsciReminder {
+  authority: string;
+  applies_when: string;
+  approved_labels: string[];
+  youtube_checklist: string[];
+}
+
+export interface PlanApproval {
+  approved_by: string;
+  approved_at: string;
+  asci_acknowledged: boolean;
+  note: string;
+}
+
+export interface ChatMessageRecord {
+  id: number;
+  role: "user" | "assistant";
+  content: string;
+  diff: PlanDiff | null;
+  created_at: string;
+}
+
 export interface PlanRecord {
   plan_id: string;
   status: string;
@@ -131,8 +153,18 @@ export interface PlanRecord {
   plan: PlanPayload;
   narrative_explanation: string;
   disclaimers: string[];
+  asci_reminder: AsciReminder;
+  approval: PlanApproval | null;
   diff: PlanDiff | null;
   revisions: PlanRevision[];
+  messages: ChatMessageRecord[];
+}
+
+export interface ChatResponse {
+  reply: string;
+  mutated: boolean;
+  diff: PlanDiff | null;
+  plan_record: PlanRecord;
 }
 
 export interface PlanSummaryRow {

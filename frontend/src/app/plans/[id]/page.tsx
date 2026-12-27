@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ErrorBanner, LoadingSkeleton } from "@/components/StatusViews";
+import { PlanChatAndApprovalPanel } from "@/components/PlanChatPanel";
 import { ViewRangeBar } from "@/components/ViewRangeBar";
 import { getPlan, getPlanCsvUrl, updatePlan } from "@/lib/api";
 import {
@@ -379,6 +380,15 @@ export default function PlanWorkspacePage() {
           Re-optimise
         </button>
       </form>
+
+      {/* Conversational Q&A, Before/After Diffs, ASCI Reminder & Approval */}
+      <PlanChatAndApprovalPanel
+        record={record}
+        onPlanUpdated={(nextRecord) => {
+          setRecord(nextRecord);
+          syncDrafts(nextRecord);
+        }}
+      />
 
       {/* Backed Creators */}
       <section className="space-y-3">

@@ -45,5 +45,25 @@ class PlanResponse(BaseModel):
     plan: dict[str, Any]
     narrative_explanation: str
     disclaimers: list[str]
+    asci_reminder: dict[str, Any]
+    approval: dict[str, Any] | None = None
     diff: dict[str, Any] | None = None
     revisions: list[dict[str, Any]] = Field(default_factory=list)
+    messages: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(..., min_length=2, max_length=600)
+
+
+class ChatResponse(BaseModel):
+    reply: str
+    mutated: bool
+    diff: dict[str, Any] | None = None
+    plan_record: PlanResponse
+
+
+class ApprovePlanRequest(BaseModel):
+    approved_by: str = Field(default="Campaign Manager", min_length=1, max_length=120)
+    asci_acknowledged: bool = Field(...)
+    note: str = Field(default="", max_length=400)

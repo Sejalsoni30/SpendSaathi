@@ -13,10 +13,12 @@ from typing import Any
 from app.config import Settings
 from app.data.database import db_session
 from app.data.demo_seed import DEMO_DATA_LABEL, FEE_ESTIMATE_LABEL
+from app.llm.chat import ASCI_DISCLOSURE_REMINDER, interpret_chat_command
 from app.llm.interpreter import build_plan_narrative, format_inr, interpret_goal
 from app.ml.predictor import ensure_model_ready
 from app.optimiser.allocator import (
     OptimisationConstraints,
+    OptimisationError,
     load_creator_candidates,
     optimise_budget,
 )
@@ -226,8 +228,11 @@ def create_plan_record(
         "plan": plan_payload,
         "narrative_explanation": narrative,
         "disclaimers": list(STANDARD_DISCLAIMERS),
+        "asci_reminder": ASCI_DISCLOSURE_REMINDER,
+        "approval": None,
         "diff": None,
         "revisions": [revision_entry],
+        "messages": [],
     }
 
 
@@ -243,6 +248,11 @@ def get_plan_record(db_path: Path, plan_id: str) -> dict[str, Any] | None:
             "WHERE plan_id = ? ORDER BY revision_no ASC;",
             (plan_id,),
         ).fetchall()
+        msgs = conn.execute(
+            "SELECT id, role, content, diff_json, created_at FROM plan_messages "
+            "WHERE plan_id = ? ORDER BY id ASC;",
+            (plan_id,),
+        ).fetchall()
 
     parsed_dict = json.loads(row["parsed_goal_json"])
     plan_payload = json.loads(row["plan_payload_json"])
@@ -255,6 +265,16 @@ def get_plan_record(db_path: Path, plan_id: str) -> dict[str, Any] | None:
         }
         for r in revs
     ]
+    messages = [
+        {
+            "id": m["id"],
+            "role": m["role"],
+            "content": m["content"],
+            "diff": json.loads(m["diff_json"]) if m["diff_json"] else None,
+            "created_at": m["created_at"],
+        }
+        for m in msgs
+    ]
     return {
         "plan_id": row["plan_id"],
         "status": row["status"],
@@ -265,8 +285,11 @@ def get_plan_record(db_path: Path, plan_id: str) -> dict[str, Any] | None:
         "plan": plan_payload,
         "narrative_explanation": build_plan_narrative(plan_payload, parsed_dict),
         "disclaimers": list(STANDARD_DISCLAIMERS),
+        "asci_reminder": ASCI_DISCLOSURE_REMINDER,
+        "approval": parsed_dict.get("approval"),
         "diff": revisions[-1]["diff"] if revisions else None,
         "revisions": revisions,
+        "messages": messages,
     }
 
 
@@ -345,6 +368,7 @@ def update_plan_record(
     parsed_dict["min_rising_share_pct"] = new_rising
     parsed_dict["locked_creator_ids"] = sorted(locked)
     parsed_dict["removed_creator_ids"] = sorted(removed)
+    parsed_dict.pop("approval", None)
 
     candidates = load_creator_candidates(settings.db_path)
     constraints = OptimisationConstraints(
@@ -404,6 +428,128 @@ def update_plan_record(
     assert updated is not None
     updated["diff"] = diff
     return updated
+
+
+def handle_plan_chat(
+    settings: Settings,
+    plan_id: str,
+    message: str,
+) -> dict[str, Any] | None:
+    """Process a conversational question or edit on a plan and persist chat history."""
+    existing = get_plan_record(settings.db_path, plan_id)
+    if existing is None:
+        return None
+
+    candidates = load_creator_candidates(settings.db_path)
+    action = interpret_chat_command(message, existing, candidates, settings=settings)
+
+    now = _utc_now()
+    reply_text = ""
+    diff: dict[str, Any] | None = None
+    mutated = False
+
+    if action["kind"] == "answer":
+        reply_text = action["reply"]
+    else:
+        try:
+            patch = action["patch"]
+            updated = update_plan_record(settings, plan_id, **patch)
+            assert updated is not None
+            diff = updated["diff"]
+            mutated = True
+            added_str = (
+                ", ".join(c["name"] for c in diff["added_creators"])
+                if diff and diff["added_creators"]
+                else "none"
+            )
+            dropped_str = (
+                ", ".join(c["name"] for c in diff["dropped_creators"])
+                if diff and diff["dropped_creators"]
+                else "none"
+            )
+            reply_text = (
+                f"Updated plan via PuLP: budget {format_inr(diff['budget_before_inr'])} → "
+                f"{format_inr(diff['budget_after_inr'])}, allocated spend "
+                f"{format_inr(diff['allocated_spend_before_inr'])} → "
+                f"{format_inr(diff['allocated_spend_after_inr'])}, likely views "
+                f"{diff['likely_views_before']:,} → {diff['likely_views_after']:,}. "
+                f"Added: {added_str}; Dropped: {dropped_str}."
+            )
+        except OptimisationError as exc:
+            reply_text = f"Could not apply that change because constraints became infeasible: {exc}"
+
+    with db_session(settings.db_path) as conn:
+        conn.execute(
+            "INSERT INTO plan_messages (plan_id, role, content, diff_json, created_at) "
+            "VALUES (?, ?, ?, ?, ?);",
+            (plan_id, "user", message.strip(), None, now),
+        )
+        conn.execute(
+            "INSERT INTO plan_messages (plan_id, role, content, diff_json, created_at) "
+            "VALUES (?, ?, ?, ?, ?);",
+            (plan_id, "assistant", reply_text, json.dumps(diff) if diff else None, now),
+        )
+
+    final_record = get_plan_record(settings.db_path, plan_id)
+    assert final_record is not None
+    if diff is not None:
+        final_record["diff"] = diff
+    return {
+        "reply": reply_text,
+        "mutated": mutated,
+        "diff": diff,
+        "plan_record": final_record,
+    }
+
+
+def approve_plan_record(
+    settings: Settings,
+    plan_id: str,
+    *,
+    approved_by: str,
+    asci_acknowledged: bool,
+    note: str = "",
+) -> dict[str, Any] | None:
+    """Approve a plan after mandatory ASCI disclosure acknowledgment."""
+    if not asci_acknowledged:
+        raise ValueError(
+            "ASCI advertising-disclosure acknowledgment is required before approving a plan."
+        )
+
+    existing = get_plan_record(settings.db_path, plan_id)
+    if existing is None:
+        return None
+
+    now = _utc_now()
+    parsed_dict = dict(existing["parsed_goal"])
+    parsed_dict["approval"] = {
+        "approved_by": approved_by.strip(),
+        "approved_at": now,
+        "asci_acknowledged": True,
+        "note": note.strip(),
+    }
+
+    with db_session(settings.db_path) as conn:
+        conn.execute(
+            "UPDATE plans SET status = 'approved', updated_at = ?, parsed_goal_json = ? "
+            "WHERE plan_id = ?;",
+            (now, json.dumps(parsed_dict), plan_id),
+        )
+        conn.execute(
+            "INSERT INTO plan_messages (plan_id, role, content, diff_json, created_at) "
+            "VALUES (?, ?, ?, ?, ?);",
+            (
+                plan_id,
+                "assistant",
+                f"Plan approved by {approved_by.strip()} with ASCI YouTube disclosure reminder acknowledged.",
+                None,
+                now,
+            ),
+        )
+
+    approved = get_plan_record(settings.db_path, plan_id)
+    assert approved is not None
+    return approved
 
 
 def export_plan_csv(plan_record: dict[str, Any]) -> str:

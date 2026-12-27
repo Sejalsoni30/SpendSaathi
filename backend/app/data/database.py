@@ -101,6 +101,15 @@ CREATE TABLE IF NOT EXISTS plan_revisions (
     diff_json TEXT NOT NULL,
     plan_payload_json TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS plan_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    plan_id TEXT NOT NULL REFERENCES plans(plan_id) ON DELETE CASCADE,
+    role TEXT NOT NULL,
+    content TEXT NOT NULL,
+    diff_json TEXT,
+    created_at TEXT NOT NULL
+);
 """
 
 

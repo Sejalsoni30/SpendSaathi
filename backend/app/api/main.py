@@ -8,17 +8,22 @@ from fastapi import Depends, FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.schemas import (
+    ApprovePlanRequest,
+    ChatRequest,
+    ChatResponse,
     GoalParseRequest,
     PlanCreateRequest,
     PlanResponse,
     PlanUpdateRequest,
 )
 from app.api.service import (
+    approve_plan_record,
     create_plan_record,
     export_plan_csv,
     get_accuracy_report,
     get_creator_detail,
     get_plan_record,
+    handle_plan_chat,
     list_creators,
     list_plan_records,
     update_plan_record,
@@ -179,3 +184,36 @@ def api_export_plan_csv(plan_id: str, settings: SettingsDep) -> Response:
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="spendsaathi-{plan_id}.csv"'},
     )
+
+
+@app.post("/api/plans/{plan_id}/chat", response_model=ChatResponse)
+def api_plan_chat(
+    plan_id: str,
+    payload: ChatRequest,
+    settings: SettingsDep,
+) -> dict:
+    res = handle_plan_chat(settings, plan_id, payload.message)
+    if res is None:
+        raise HTTPException(status_code=404, detail=f"Plan {plan_id} not found.")
+    return res
+
+
+@app.post("/api/plans/{plan_id}/approve", response_model=PlanResponse)
+def api_approve_plan(
+    plan_id: str,
+    payload: ApprovePlanRequest,
+    settings: SettingsDep,
+) -> dict:
+    try:
+        approved = approve_plan_record(
+            settings,
+            plan_id,
+            approved_by=payload.approved_by,
+            asci_acknowledged=payload.asci_acknowledged,
+            note=payload.note,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if approved is None:
+        raise HTTPException(status_code=404, detail=f"Plan {plan_id} not found.")
+    return approved
